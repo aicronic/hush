@@ -99,7 +99,7 @@ fn vault_redact(text: &str) -> Option<String> {
             let mut pos = 0;
             for f in findings {
                 out.push_str(&text[pos..f.start]);
-                out.push_str("[hush could not store this secret; run `hush add NAME`]");
+                out.push_str("[tightlip could not store this secret; run `tightlip add NAME`]");
                 pos = f.end;
             }
             out.push_str(&text[pos..]);
@@ -155,7 +155,7 @@ pub fn wrap(command: Vec<String>) -> Result<i32> {
     let mut cmd = CommandBuilder::new(&command[0]);
     cmd.args(&command[1..]);
     cmd.cwd(std::env::current_dir()?);
-    cmd.env("HUSH_WRAPPED", "1");
+    cmd.env("TIGHTLIP_WRAPPED", "1");
     let mut child = pair
         .slave
         .spawn_command(cmd)
@@ -222,7 +222,7 @@ mod tests {
     use super::*;
 
     fn filter() -> PasteFilter<impl FnMut(&str) -> Option<String>> {
-        PasteFilter::new(|t: &str| t.contains("SECRET").then(|| t.replace("SECRET", "{{hush:X}}")))
+        PasteFilter::new(|t: &str| t.contains("SECRET").then(|| t.replace("SECRET", "{{tightlip:X}}")))
     }
 
     #[test]
@@ -237,7 +237,7 @@ mod tests {
     fn bracketed_paste_is_redacted() {
         let mut f = filter();
         let out = f.feed(b"\x1b[200~key SECRET here\x1b[201~x");
-        assert_eq!(out, b"\x1b[200~key {{hush:X}} here\x1b[201~x");
+        assert_eq!(out, b"\x1b[200~key {{tightlip:X}} here\x1b[201~x");
     }
 
     #[test]
@@ -245,32 +245,32 @@ mod tests {
         let mut f = filter();
         assert_eq!(f.feed(b"a\x1b[200~key SEC"), b"a\x1b[200~");
         assert_eq!(f.feed(b"RET tail\x1b[2"), b"");
-        assert_eq!(f.feed(b"01~"), b"key {{hush:X}} tail\x1b[201~");
+        assert_eq!(f.feed(b"01~"), b"key {{tightlip:X}} tail\x1b[201~");
     }
 
     #[test]
     fn carriage_returns_survive() {
         let mut f = filter();
         let out = f.feed(b"\x1b[200~a\rSECRET\rb\x1b[201~");
-        assert_eq!(out, b"\x1b[200~a\r{{hush:X}}\rb\x1b[201~");
+        assert_eq!(out, b"\x1b[200~a\r{{tightlip:X}}\rb\x1b[201~");
     }
 
     #[test]
     fn unbracketed_burst_is_redacted() {
         let mut f = filter();
-        assert_eq!(f.feed(b"export TOKEN=SECRET and more"), b"export TOKEN={{hush:X}} and more");
+        assert_eq!(f.feed(b"export TOKEN=SECRET and more"), b"export TOKEN={{tightlip:X}} and more");
         assert_eq!(f.feed(b"SECRET"), b"SECRET", "short input is typing, not a paste");
     }
 
     #[test]
     fn real_vault_redaction_in_a_paste() {
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("HUSH_HOME", dir.path());
-        std::env::set_var("HUSH_BACKEND", "file");
+        std::env::set_var("TIGHTLIP_HOME", dir.path());
+        std::env::set_var("TIGHTLIP_BACKEND", "file");
         let key = format!("sk_live_{}", "a1B2c3D4e5F6g7H8i9J0k1L2");
         let mut f = PasteFilter::new(vault_redact);
         let out = f.feed(format!("\x1b[200~STRIPE_KEY={key}\x1b[201~").as_bytes());
-        assert_eq!(out, b"\x1b[200~STRIPE_KEY={{hush:STRIPE_KEY}}\x1b[201~");
+        assert_eq!(out, b"\x1b[200~STRIPE_KEY={{tightlip:STRIPE_KEY}}\x1b[201~");
         assert_eq!(Vault::open().unwrap().get("STRIPE_KEY").unwrap().unwrap(), key);
     }
 }

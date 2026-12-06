@@ -1,4 +1,4 @@
-//! Hook entry points. Each agent calls `hush hook <agent> <event>` with a
+//! Hook entry points. Each agent calls `tightlip hook <agent> <event>` with a
 //! JSON payload on stdin and reads a JSON decision from stdout.
 
 use crate::detect::Mode;
@@ -64,17 +64,17 @@ pub fn sh_quote(s: &str) -> String {
 }
 
 /// How the rewritten command refers to this binary.
-pub fn hush_bin() -> String {
+pub fn tightlip_bin() -> String {
     std::env::current_exe()
         .ok()
         .and_then(|p| p.to_str().map(str::to_string))
         .filter(|p| !p.contains(char::is_whitespace) && !p.contains('\''))
-        .unwrap_or_else(|| "hush".to_string())
+        .unwrap_or_else(|| "tightlip".to_string())
 }
 
-fn is_hush_command(cmd: &str) -> bool {
+fn is_tightlip_command(cmd: &str) -> bool {
     let first = cmd.split_whitespace().next().unwrap_or("");
-    first.rsplit('/').next() == Some("hush")
+    first.rsplit('/').next() == Some("tightlip")
 }
 
 fn strings_in(v: &Value, out: &mut Vec<String>) {
@@ -111,7 +111,7 @@ pub fn on_prompt(vault: Result<Vault>, input: &Value) -> Decision {
                 Decision::Pass
             } else {
                 Decision::BlockPrompt(format!(
-                    "Your message looks like it contains a secret, and hush could not open its vault to store it ({e:#}). The message was not sent."
+                    "Your message looks like it contains a secret, and tightlip could not open its vault to store it ({e:#}). The message was not sent."
                 ))
             };
         }
@@ -121,14 +121,14 @@ pub fn on_prompt(vault: Result<Vault>, input: &Value) -> Decision {
         Ok((redacted, names)) => {
             let list: Vec<String> = names.iter().map(|n| vault::placeholder(n)).collect();
             Decision::BlockPrompt(format!(
-                "hush stopped this message before the model saw it and stored the secret as {}.\n\nSend it again with the placeholder in place of the value:\n\n{}\n\nStart the agent with `hush <agent>` and pasted secrets are swapped automatically. Not a secret? Run `hush rm {}` and send the original again.",
+                "tightlip stopped this message before the model saw it and stored the secret as {}.\n\nSend it again with the placeholder in place of the value:\n\n{}\n\nStart the agent with `tightlip <agent>` and pasted secrets are swapped automatically. Not a secret? Run `tightlip rm {}` and send the original again.",
                 list.join(", "),
                 redacted,
                 names[0]
             ))
         }
         Err(e) => Decision::BlockPrompt(format!(
-            "Your message looks like it contains a secret and hush could not store it ({e:#}). The message was not sent."
+            "Your message looks like it contains a secret and tightlip could not store it ({e:#}). The message was not sent."
         )),
     }
 }
@@ -144,16 +144,16 @@ pub fn on_pre_tool(agent: Agent, vault: Result<Vault>, input: &Value) -> Decisio
     let vault = match vault {
         Ok(v) => v,
         Err(_) if !uses_placeholder => return Decision::Pass,
-        Err(e) => return Decision::DenyTool(format!("hush could not open its vault: {e:#}")),
+        Err(e) => return Decision::DenyTool(format!("tightlip could not open its vault: {e:#}")),
     };
     let secrets = match vault.all() {
         Ok(s) => s,
-        Err(e) => return Decision::DenyTool(format!("hush could not read its vault: {e:#}")),
+        Err(e) => return Decision::DenyTool(format!("tightlip could not read its vault: {e:#}")),
     };
     let scrubber = Scrubber::new(&secrets);
     if strings.iter().any(|s| scrubber.contains_secret(s)) {
         return Decision::DenyTool(
-            "This tool call contains the raw value of a stored secret. Use its {{hush:NAME}} placeholder instead; run `hush list` for the names.".into(),
+            "This tool call contains the raw value of a stored secret. Use its {{tightlip:NAME}} placeholder instead; run `tightlip list` for the names.".into(),
         );
     }
     if !uses_placeholder {
@@ -167,21 +167,21 @@ pub fn on_pre_tool(agent: Agent, vault: Result<Vault>, input: &Value) -> Decisio
         .collect();
 
     if let Some(cmd) = tool_input.get("command").and_then(Value::as_str) {
-        if is_hush_command(cmd) {
+        if is_tightlip_command(cmd) {
             return Decision::Pass;
         }
         if !unknown.is_empty() {
             let known: Vec<&str> = vault.entries().keys().map(String::as_str).collect();
             return Decision::DenyTool(format!(
-                "No stored secret named {}. Available: {}. Ask the user to paste it or run `hush add NAME`.",
+                "No stored secret named {}. Available: {}. Ask the user to paste it or run `tightlip add NAME`.",
                 unknown.join(", "),
                 if known.is_empty() { "none".to_string() } else { known.join(", ") }
             ));
         }
-        let wrapped = format!("{} run --script -- {}", hush_bin(), sh_quote(cmd));
+        let wrapped = format!("{} run --script -- {}", tightlip_bin(), sh_quote(cmd));
         if agent == Agent::Grok {
             return Decision::DenyTool(format!(
-                "Commands that use a secret placeholder must run through hush. Run this instead:\n{wrapped}"
+                "Commands that use a secret placeholder must run through tightlip. Run this instead:\n{wrapped}"
             ));
         }
         let mut new_input = tool_input.clone();
@@ -194,7 +194,7 @@ pub fn on_pre_tool(agent: Agent, vault: Result<Vault>, input: &Value) -> Decisio
         .unwrap_or("");
     if secret_path(path) && unknown.is_empty() {
         return Decision::DenyTool(format!(
-            "A placeholder written to {path} would be stored literally, not as the secret. Use `hush deliver NAME --to dotenv --file {path}` (or `--to file`) to put the real value there."
+            "A placeholder written to {path} would be stored literally, not as the secret. Use `tightlip deliver NAME --to dotenv --file {path}` (or `--to file`) to put the real value there."
         ));
     }
     Decision::Pass
@@ -263,8 +263,8 @@ pub fn render(agent: Agent, decision: &Decision) -> Option<Value> {
 
         (Decision::RewriteTool(input), Agent::Claude) => {
             // "ask" shows the user the wrapped command before a secret is
-            // used. HUSH_PERMISSION=allow skips that prompt.
-            let decision = match std::env::var("HUSH_PERMISSION").as_deref() {
+            // used. TIGHTLIP_PERMISSION=allow skips that prompt.
+            let decision = match std::env::var("TIGHTLIP_PERMISSION").as_deref() {
                 Ok("allow") => "allow",
                 _ => "ask",
             };
@@ -272,7 +272,7 @@ pub fn render(agent: Agent, decision: &Decision) -> Option<Value> {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": decision,
-                    "permissionDecisionReason": "hush fills in the secret and scrubs the output",
+                    "permissionDecisionReason": "tightlip fills in the secret and scrubs the output",
                     "updatedInput": input
                 }
             })
@@ -295,11 +295,11 @@ pub fn render(agent: Agent, decision: &Decision) -> Option<Value> {
         }),
         (Decision::ReplaceOutput(out), Agent::Codex) => json!({
             "decision": "block",
-            "reason": format!("hush replaced secret values in this tool's output with placeholders. The output was:\n{}", as_text(out))
+            "reason": format!("tightlip replaced secret values in this tool's output with placeholders. The output was:\n{}", as_text(out))
         }),
         (Decision::ReplaceOutput(out), Agent::Gemini) => json!({
             "decision": "deny",
-            "reason": format!("hush replaced secret values in this tool's output with placeholders. The output was:\n{}", as_text(out))
+            "reason": format!("tightlip replaced secret values in this tool's output with placeholders. The output was:\n{}", as_text(out))
         }),
         // Grok Build ignores PostToolUse output.
         (Decision::ReplaceOutput(_), Agent::Grok) => return None,
@@ -388,7 +388,7 @@ mod tests {
         let (_d, v) = test_vault();
         let d = on_prompt(Ok(v), &json!({"prompt": format!("deploy with {KEY}")}));
         let Decision::BlockPrompt(msg) = d else { panic!("{d:?}") };
-        assert!(msg.contains("deploy with {{hush:STRIPE_SECRET_KEY}}"), "{msg}");
+        assert!(msg.contains("deploy with {{tightlip:STRIPE_SECRET_KEY}}"), "{msg}");
         assert!(!msg.contains(KEY));
     }
 
@@ -398,7 +398,7 @@ mod tests {
         assert_eq!(on_prompt(Ok(v), &json!({"prompt": "fix the login bug"})), Decision::Pass);
         let (_d, v) = test_vault();
         assert_eq!(
-            on_prompt(Ok(v), &json!({"prompt": "call it with {{hush:STRIPE_SECRET_KEY}}"})),
+            on_prompt(Ok(v), &json!({"prompt": "call it with {{tightlip:STRIPE_SECRET_KEY}}"})),
             Decision::Pass
         );
     }
@@ -415,10 +415,10 @@ mod tests {
     fn bash_with_placeholder_is_wrapped() {
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        let input = json!({"tool_name": "Bash", "tool_input": {"command": "curl -H 'X: {{hush:API_KEY}}' u", "timeout": 5}});
+        let input = json!({"tool_name": "Bash", "tool_input": {"command": "curl -H 'X: {{tightlip:API_KEY}}' u", "timeout": 5}});
         let Decision::RewriteTool(new) = on_pre_tool(Agent::Claude, Ok(v), &input) else { panic!() };
         let cmd = new["command"].as_str().unwrap();
-        assert!(cmd.ends_with(r#" run --script -- 'curl -H '\''X: {{hush:API_KEY}}'\'' u'"#), "{cmd}");
+        assert!(cmd.ends_with(r#" run --script -- 'curl -H '\''X: {{tightlip:API_KEY}}'\'' u'"#), "{cmd}");
         assert_eq!(new["timeout"], 5);
     }
 
@@ -426,9 +426,9 @@ mod tests {
     fn grok_is_told_the_command_instead() {
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        let input = json!({"toolName": "Bash", "toolInput": {"command": "echo {{hush:API_KEY}}"}});
+        let input = json!({"toolName": "Bash", "toolInput": {"command": "echo {{tightlip:API_KEY}}"}});
         let Decision::DenyTool(msg) = on_pre_tool(Agent::Grok, Ok(v), &input) else { panic!() };
-        assert!(msg.contains("run --script -- 'echo {{hush:API_KEY}}'"), "{msg}");
+        assert!(msg.contains("run --script -- 'echo {{tightlip:API_KEY}}'"), "{msg}");
     }
 
     #[test]
@@ -441,7 +441,7 @@ mod tests {
 
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        assert_eq!(call(v, json!({"command": "hush run -- echo {{hush:API_KEY}}"})), Decision::Pass);
+        assert_eq!(call(v, json!({"command": "tightlip run -- echo {{tightlip:API_KEY}}"})), Decision::Pass);
 
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
@@ -449,17 +449,17 @@ mod tests {
 
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        let d = call(v, json!({"command": "echo {{hush:MISSING}}"}));
+        let d = call(v, json!({"command": "echo {{tightlip:MISSING}}"}));
         assert!(matches!(&d, Decision::DenyTool(m) if m.contains("Available: API_KEY")), "{d:?}");
 
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        let d = call(v, json!({"file_path": "/app/.env", "content": "K={{hush:API_KEY}}"}));
-        assert!(matches!(&d, Decision::DenyTool(m) if m.contains("hush deliver")), "{d:?}");
+        let d = call(v, json!({"file_path": "/app/.env", "content": "K={{tightlip:API_KEY}}"}));
+        assert!(matches!(&d, Decision::DenyTool(m) if m.contains("tightlip deliver")), "{d:?}");
 
         let (_d, mut v) = test_vault();
         v.put("API_KEY", KEY, "m").unwrap();
-        let d = call(v, json!({"file_path": "/app/README.md", "content": "use {{hush:API_KEY}}"}));
+        let d = call(v, json!({"file_path": "/app/README.md", "content": "use {{tightlip:API_KEY}}"}));
         assert_eq!(d, Decision::Pass);
     }
 
@@ -470,7 +470,7 @@ mod tests {
         let gh = format!("ghp_{}", "Z".repeat(36));
         let input = json!({"tool_response": {"stdout": format!("A={KEY}\nGH_TOKEN={gh}\n"), "interrupted": false}});
         let Decision::ReplaceOutput(out) = on_post_tool(Ok(v), &input) else { panic!() };
-        assert_eq!(out["stdout"], "A={{hush:API_KEY}}\nGH_TOKEN={{hush:GH_TOKEN}}\n");
+        assert_eq!(out["stdout"], "A={{tightlip:API_KEY}}\nGH_TOKEN={{tightlip:GH_TOKEN}}\n");
         assert_eq!(out["interrupted"], false);
     }
 

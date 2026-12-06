@@ -195,7 +195,7 @@ pub fn script_command(vault: &Vault, script: &str) -> Result<Command> {
         } else {
             // Values with shell metacharacters go through a variable,
             // written so that it expands as one word in this context.
-            let var = format!("__HUSH_{name}");
+            let var = format!("__TIGHTLIP_{name}");
             text.push_str(&match quoting {
                 Quoting::None => format!("\"${{{var}}}\""),
                 Quoting::Double => format!("${{{var}}}"),
@@ -213,8 +213,8 @@ pub fn script_command(vault: &Vault, script: &str) -> Result<Command> {
     let mut cmd = {
         let shell = if std::path::Path::new("/bin/bash").exists() { "/bin/bash" } else { "/bin/sh" };
         let mut cmd = Command::new(shell);
-        cmd.arg("-c").arg(r#"__s=$__HUSH_SCRIPT; unset __HUSH_SCRIPT; eval "$__s""#);
-        cmd.env("__HUSH_SCRIPT", text);
+        cmd.arg("-c").arg(r#"__s=$__TIGHTLIP_SCRIPT; unset __TIGHTLIP_SCRIPT; eval "$__s""#);
+        cmd.env("__TIGHTLIP_SCRIPT", text);
         cmd
     };
     #[cfg(not(unix))]
@@ -239,7 +239,7 @@ pub struct RunOpts {
 
 pub fn build(vault: &Vault, opts: &RunOpts) -> Result<Command> {
     if opts.command.is_empty() {
-        bail!("no command given; usage: hush run [-s NAME] -- <command>");
+        bail!("no command given; usage: tightlip run [-s NAME] -- <command>");
     }
     let mut cmd = if opts.script {
         script_command(vault, &opts.command.join(" "))?
@@ -293,7 +293,7 @@ mod tests {
         let (code, out) =
             run_captured(&v, &opts(false, &["API_KEY"], &["sh", "-c", "echo got=$API_KEY"])).unwrap();
         assert_eq!(code, 0);
-        assert_eq!(out, "got={{hush:API_KEY}}\n");
+        assert_eq!(out, "got={{tightlip:API_KEY}}\n");
     }
 
     #[test]
@@ -312,7 +312,7 @@ mod tests {
     fn script_placeholders_in_every_quoting_context() {
         let (_d, mut v) = test_vault();
         v.put("K", "tok_abcdef123456", "m").unwrap();
-        let script = r#"test {{hush:K}} = tok_abcdef123456 && test "x{{hush:K}}" = xtok_abcdef123456 && test 'x{{hush:K}}' = xtok_abcdef123456 && echo ok"#;
+        let script = r#"test {{tightlip:K}} = tok_abcdef123456 && test "x{{tightlip:K}}" = xtok_abcdef123456 && test 'x{{tightlip:K}}' = xtok_abcdef123456 && echo ok"#;
         let (code, out) = run_captured(&v, &opts(true, &[], &[script])).unwrap();
         assert_eq!((code, out.as_str()), (0, "ok\n"));
     }
@@ -323,9 +323,9 @@ mod tests {
         v.put("PW", "p@ss w'ord$(id)\"x", "m").unwrap();
         // Unquoted, double-quoted, single-quoted, and after a comment
         // containing an apostrophe.
-        let script = r#"printf '%s' "{{hush:PW}}" | wc -c; printf '%s' {{hush:PW}} | wc -c
-printf '%s' 'a{{hush:PW}}b' | wc -c # don't trip
-printf '%s' "\"{{hush:PW}}" | wc -c"#;
+        let script = r#"printf '%s' "{{tightlip:PW}}" | wc -c; printf '%s' {{tightlip:PW}} | wc -c
+printf '%s' 'a{{tightlip:PW}}b' | wc -c # don't trip
+printf '%s' "\"{{tightlip:PW}}" | wc -c"#;
         let (code, out) = run_captured(&v, &opts(true, &[], &[script])).unwrap();
         assert_eq!(code, 0);
         let counts: Vec<&str> = out.split_whitespace().collect();
@@ -337,7 +337,7 @@ printf '%s' "\"{{hush:PW}}" | wc -c"#;
         let (_d, mut v) = test_vault();
         v.put("K", "tok_abcdef123456", "m").unwrap();
         let (_, out) =
-            run_captured(&v, &opts(true, &[], &["true {{hush:K}}; env | grep -c HUSH_SCRIPT"])).unwrap();
+            run_captured(&v, &opts(true, &[], &["true {{tightlip:K}}; env | grep -c TIGHTLIP_SCRIPT"])).unwrap();
         assert_eq!(out.trim(), "0");
     }
 
@@ -346,7 +346,7 @@ printf '%s' "\"{{hush:PW}}" | wc -c"#;
         let (_d, v) = test_vault();
         let (code, _) = run_captured(&v, &opts(false, &[], &["sh", "-c", "exit 7"])).unwrap();
         assert_eq!(code, 7);
-        let err = run_captured(&v, &opts(true, &[], &["echo {{hush:NOPE}}"])).unwrap_err();
+        let err = run_captured(&v, &opts(true, &[], &["echo {{tightlip:NOPE}}"])).unwrap_err();
         assert!(err.to_string().contains("no secret named NOPE"));
     }
 }

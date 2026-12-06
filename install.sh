@@ -1,20 +1,20 @@
 #!/bin/sh
-# Installs the hush binary from the latest GitHub release.
-#   curl -fsSL https://raw.githubusercontent.com/aicronic/hush/main/install.sh | sh
-# HUSH_INSTALL_DIR sets where it goes (default ~/.local/bin).
-# HUSH_VERSION picks a release tag (default: latest).
+# Installs the tightlip binary from the latest GitHub release.
+#   curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh | sh
+# TIGHTLIP_INSTALL_DIR sets where it goes (default ~/.local/bin).
+# TIGHTLIP_VERSION picks a release tag (default: latest).
 set -eu
 
 main() {
-    repo="aicronic/hush"
-    dir="${HUSH_INSTALL_DIR:-$HOME/.local/bin}"
-    version="${HUSH_VERSION:-latest}"
+    repo="aicronic/tightlip"
+    dir="${TIGHTLIP_INSTALL_DIR:-$HOME/.local/bin}"
+    version="${TIGHTLIP_VERSION:-latest}"
 
     case "$(uname -s)" in
         Linux) os="unknown-linux-musl" ;;
         Darwin) os="apple-darwin" ;;
         *)
-            echo "hush: no prebuilt binary for $(uname -s). On Windows, install inside WSL." >&2
+            echo "tightlip: no prebuilt binary for $(uname -s). On Windows, install inside WSL." >&2
             exit 1
             ;;
     esac
@@ -22,11 +22,11 @@ main() {
         x86_64 | amd64) arch="x86_64" ;;
         arm64 | aarch64) arch="aarch64" ;;
         *)
-            echo "hush: no prebuilt binary for $(uname -m). Build from source: cargo install --git https://github.com/$repo" >&2
+            echo "tightlip: no prebuilt binary for $(uname -m). Build from source: cargo install --git https://github.com/$repo" >&2
             exit 1
             ;;
     esac
-    name="hush-$arch-$os"
+    name="tightlip-$arch-$os"
 
     if [ "$version" = "latest" ]; then
         base="https://github.com/$repo/releases/latest/download"
@@ -48,21 +48,21 @@ main() {
         actual=$(shasum -a 256 "$tmp/$name.tar.gz" | cut -d' ' -f1)
     fi
     if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-        echo "hush: checksum mismatch for $name.tar.gz; nothing was installed." >&2
+        echo "tightlip: checksum mismatch for $name.tar.gz; nothing was installed." >&2
         exit 1
     fi
 
     tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
     mkdir -p "$dir"
-    cp "$tmp/$name/hush" "$dir/hush"
-    chmod 755 "$dir/hush"
+    cp "$tmp/$name/tightlip" "$dir/tightlip"
+    chmod 755 "$dir/tightlip"
 
-    echo "Installed $("$dir/hush" --version) to $dir/hush"
+    echo "Installed $("$dir/tightlip" --version) to $dir/tightlip"
     case ":$PATH:" in
         *":$dir:"*) ;;
         *) echo "Add it to your PATH:  export PATH=\"$dir:\$PATH\"" ;;
     esac
-    echo "Next:  hush install all   then   hush claude"
+    echo "Next:  tightlip install all   then   tightlip claude"
 }
 
 main "$@"

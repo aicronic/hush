@@ -17,10 +17,10 @@ use vault::Vault;
 
 #[derive(Parser)]
 #[command(
-    name = "hush",
+    name = "tightlip",
     version,
     about = "Paste secrets into terminal coding agents without the model ever seeing them",
-    after_help = "Start an agent through hush so pasted secrets are swapped for placeholders:\n  hush claude        hush codex        hush gemini        hush wrap -- <any agent>"
+    after_help = "Start an agent through tightlip so pasted secrets are swapped for placeholders:\n  tightlip claude        tightlip codex        tightlip gemini        tightlip wrap -- <any agent>"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -93,7 +93,7 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Undo `hush install`
+    /// Undo `tightlip install`
     Uninstall {
         agent: String,
         #[arg(long)]
@@ -113,7 +113,7 @@ enum Cmd {
     /// MCP server (stdio) used by agent integrations
     #[command(hide = true)]
     Mcp,
-    /// `hush <agent> [args]` is shorthand for `hush wrap -- <agent> [args]`
+    /// `tightlip <agent> [args]` is shorthand for `tightlip wrap -- <agent> [args]`
     #[command(external_subcommand)]
     Agent(Vec<String>),
 }
@@ -126,7 +126,7 @@ fn wrap_command(command: Vec<String>) -> Result<i32> {
     #[cfg(not(unix))]
     {
         let _ = command;
-        bail!("the paste wrapper is only available on macOS and Linux; use the agent's hook integration instead (hush install <agent>)")
+        bail!("the paste wrapper is only available on macOS and Linux; use the agent's hook integration instead (tightlip install <agent>)")
     }
 }
 
@@ -161,7 +161,7 @@ fn real_main() -> Result<i32> {
                     .collect();
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else if vault.entries().is_empty() {
-                println!("No secrets stored. Paste one into an agent started with `hush <agent>`, or run `hush add NAME`.");
+                println!("No secrets stored. Paste one into an agent started with `tightlip <agent>`, or run `tightlip add NAME`.");
             } else {
                 for (name, e) in vault.entries() {
                     println!("{name:<32} {}", e.kind);
@@ -219,7 +219,7 @@ fn real_main() -> Result<i32> {
         Cmd::Agent(command) => {
             if !install::AGENTS.iter().any(|a| a.binary == command[0]) {
                 bail!(
-                    "unknown command '{}'. To wrap an arbitrary program use: hush wrap -- {}",
+                    "unknown command '{}'. To wrap an arbitrary program use: tightlip wrap -- {}",
                     command[0],
                     command.join(" ")
                 );
@@ -253,7 +253,7 @@ fn main() {
     match real_main() {
         Ok(code) => std::process::exit(code),
         Err(e) => {
-            eprintln!("hush: {e:#}");
+            eprintln!("tightlip: {e:#}");
             std::process::exit(1);
         }
     }

@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "hush": {
-      "command": "hush",
+    "tightlip": {
+      "command": "tightlip",
       "args": [
         "mcp"
       ]

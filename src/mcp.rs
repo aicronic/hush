@@ -10,7 +10,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "secret_list",
-            "description": "List the names of the secrets stored in hush. Values are never returned. Refer to a secret as {{hush:NAME}}.",
+            "description": "List the names of the secrets stored in tightlip. Values are never returned. Refer to a secret as {{tightlip:NAME}}.",
             "inputSchema": {"type": "object", "properties": {}}
         },
         {
@@ -43,7 +43,7 @@ fn call(name: &str, args: &Value) -> Result<String, String> {
     match name {
         "secret_list" => {
             if vault.entries().is_empty() {
-                return Ok("No secrets stored. The user can paste one into the chat (when the agent was started with `hush <agent>`) or run `hush add NAME` in their own terminal.".into());
+                return Ok("No secrets stored. The user can paste one into the chat (when the agent was started with `tightlip <agent>`) or run `tightlip add NAME` in their own terminal.".into());
             }
             Ok(vault
                 .entries()
@@ -75,7 +75,7 @@ pub fn handle(msg: &Value) -> Option<Value> {
         "initialize" => json!({
             "protocolVersion": params.get("protocolVersion").and_then(Value::as_str).unwrap_or("2025-06-18"),
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "hush", "version": env!("CARGO_PKG_VERSION")},
+            "serverInfo": {"name": "tightlip", "version": env!("CARGO_PKG_VERSION")},
             "instructions": crate::install::INSTRUCTIONS
         }),
         "ping" => json!({}),

@@ -1,12 +1,12 @@
 [package]
-name = "hush"
+name = "tightlip"
 version = "0.1.0"
 edition = "2021"
 description = "Paste secrets into terminal coding agents without the model ever seeing them"
 license = "MIT"
 
 [[bin]]
-name = "hush"
+name = "tightlip"
 path = "src/main.rs"
 
 [dependencies]

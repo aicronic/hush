@@ -182,7 +182,7 @@ pub fn find(text: &str, mode: Mode) -> Vec<Finding> {
             let key = caps.get(1).unwrap().as_str().to_ascii_lowercase();
             // A password need not look random; other values must.
             let is_password = key.contains("passw") || key.contains("pwd");
-            if value.starts_with("{{hush:") || looks_like_code(value) {
+            if value.starts_with("{{tightlip:") || looks_like_code(value) {
                 continue;
             }
             if !is_password && !(looks_random(value) && value.bytes().any(|b| b.is_ascii_digit())) {
@@ -281,7 +281,7 @@ mod tests {
             "please refactor the authentication module and add tests",
             "commit 3f2a9c1b7d4e8f6a0b1c2d3e4f5a6b7c8d9e0f1a broke the build",
             "token = process.env.API_TOKEN_VALUE",
-            "password: {{hush:DB_PASSWORD}}",
+            "password: {{tightlip:DB_PASSWORD}}",
             "apiKey: os.getenv(\"STRIPE_API_KEY\")",
             "secret = config.stripe.webhookSecret",
             "auth_token=<paste-your-token-here>",

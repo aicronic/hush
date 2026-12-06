@@ -1,11 +1,11 @@
 {
-  "name": "hush",
+  "name": "tightlip",
   "owner": {
-    "name": "hush"
+    "name": "tightlip"
   },
   "plugins": [
     {
-      "name": "hush",
+      "name": "tightlip",
       "source": "./adapters/claude",
       "description": "Paste secrets into the chat without the model ever seeing them"
     }

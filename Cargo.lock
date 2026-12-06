@@ -717,26 +717,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hush"
-version = "0.1.0"
-dependencies = [
- "aho-corasick",
- "anyhow",
- "base64",
- "clap",
- "dirs",
- "keyring",
- "libc",
- "portable-pty",
- "regex",
- "rpassword",
- "serde",
- "serde_json",
- "signal-hook",
- "tempfile",
-]
-
-[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1500,6 +1480,26 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tightlip"
+version = "0.1.0"
+dependencies = [
+ "aho-corasick",
+ "anyhow",
+ "base64",
+ "clap",
+ "dirs",
+ "keyring",
+ "libc",
+ "portable-pty",
+ "regex",
+ "rpassword",
+ "serde",
+ "serde_json",
+ "signal-hook",
+ "tempfile",
 ]
 
 [[package]]

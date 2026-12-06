@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const SERVICE: &str = "hush";
+const SERVICE: &str = "tightlip";
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]
@@ -35,10 +35,10 @@ pub struct Vault {
 }
 
 pub fn home() -> PathBuf {
-    if let Some(h) = std::env::var_os("HUSH_HOME") {
+    if let Some(h) = std::env::var_os("TIGHTLIP_HOME") {
         return PathBuf::from(h);
     }
-    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("hush")
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("tightlip")
 }
 
 pub fn valid_name(name: &str) -> bool {
@@ -95,14 +95,14 @@ impl Vault {
             Ok(bytes) => serde_json::from_slice(&bytes)
                 .with_context(|| format!("{} is corrupt", path.display()))?,
             Err(_) => {
-                let backend = match std::env::var("HUSH_BACKEND").ok().as_deref() {
+                let backend = match std::env::var("TIGHTLIP_BACKEND").ok().as_deref() {
                     Some("file") => Backend::File,
                     Some("keyring") => Backend::Keyring,
-                    Some(other) => bail!("HUSH_BACKEND must be 'keyring' or 'file', not '{other}'"),
+                    Some(other) => bail!("TIGHTLIP_BACKEND must be 'keyring' or 'file', not '{other}'"),
                     None if keyring_works() => Backend::Keyring,
                     None => {
                         eprintln!(
-                            "hush: no OS keychain available; storing secrets in {} (mode 0600)",
+                            "tightlip: no OS keychain available; storing secrets in {} (mode 0600)",
                             home.join("secrets.json").display()
                         );
                         Backend::File
@@ -258,12 +258,12 @@ impl Vault {
 }
 
 pub fn placeholder(name: &str) -> String {
-    format!("{{{{hush:{name}}}}}")
+    format!("{{{{tightlip:{name}}}}}")
 }
 
 pub fn placeholder_re() -> &'static regex::Regex {
     static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    R.get_or_init(|| regex::Regex::new(r"\{\{hush:([A-Za-z_][A-Za-z0-9_]*)\}\}").unwrap())
+    R.get_or_init(|| regex::Regex::new(r"\{\{tightlip:([A-Za-z_][A-Za-z0-9_]*)\}\}").unwrap())
 }
 
 /// Replace every detected secret in `text` with its placeholder, storing new
@@ -362,7 +362,7 @@ mod tests {
         let (_d, mut v) = test_vault();
         let key = format!("sk_live_{}", "a1B2c3D4e5F6g7H8i9J0k1L2");
         let (text, names) = capture(&mut v, &format!("set {key} please"), Mode::Paste).unwrap();
-        assert_eq!(text, "set {{hush:STRIPE_SECRET_KEY}} please");
+        assert_eq!(text, "set {{tightlip:STRIPE_SECRET_KEY}} please");
         assert_eq!(names, vec!["STRIPE_SECRET_KEY"]);
         assert_eq!(v.get("STRIPE_SECRET_KEY").unwrap().unwrap(), key);
     }

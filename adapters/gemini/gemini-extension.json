@@ -1,10 +1,10 @@
 {
-  "name": "hush",
+  "name": "tightlip",
   "version": "0.1.0",
   "description": "Keeps pasted secrets out of the model's context",
   "mcpServers": {
-    "hush": {
-      "command": "hush",
+    "tightlip": {
+      "command": "tightlip",
       "args": [
         "mcp"
       ]

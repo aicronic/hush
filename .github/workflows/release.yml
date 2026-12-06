@@ -48,25 +48,25 @@ jobs:
       - name: Smoke test
         if: matrix.native
         env:
-          HUSH_BACKEND: file
+          TIGHTLIP_BACKEND: file
         run: |
-          bin=target/${{ matrix.target }}/release/hush
-          export HUSH_HOME="$RUNNER_TEMP/hush-smoke"
+          bin=target/${{ matrix.target }}/release/tightlip
+          export TIGHTLIP_HOME="$RUNNER_TEMP/tightlip-smoke"
           "$bin" --version
           printf 'tok_smoke_0123456789' | "$bin" add SMOKE
-          out=$("$bin" run --script -- 'echo value={{hush:SMOKE}}')
-          test "$out" = 'value={{hush:SMOKE}}'
-          test "$("$bin" run --script -- 'printf %s {{hush:SMOKE}} | wc -c' | tr -d ' ')" = 20
+          out=$("$bin" run --script -- 'echo value={{tightlip:SMOKE}}')
+          test "$out" = 'value={{tightlip:SMOKE}}'
+          test "$("$bin" run --script -- 'printf %s {{tightlip:SMOKE}} | wc -c' | tr -d ' ')" = 20
       - name: Package
         run: |
-          name=hush-${{ matrix.target }}
+          name=tightlip-${{ matrix.target }}
           mkdir "$name"
-          cp target/${{ matrix.target }}/release/hush README.md LICENSE "$name/"
+          cp target/${{ matrix.target }}/release/tightlip README.md LICENSE "$name/"
           tar -czf "$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:
-          name: hush-${{ matrix.target }}
-          path: hush-${{ matrix.target }}.tar.gz
+          name: tightlip-${{ matrix.target }}
+          path: tightlip-${{ matrix.target }}.tar.gz
           if-no-files-found: error
 
   publish:
@@ -89,7 +89,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum hush-*.tar.gz > SHA256SUMS && cat SHA256SUMS
+        run: cd dist && sha256sum tightlip-*.tar.gz > SHA256SUMS && cat SHA256SUMS
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

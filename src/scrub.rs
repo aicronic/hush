@@ -178,12 +178,12 @@ mod tests {
     #[test]
     fn plain_and_encoded() {
         let s = scrubber();
-        assert_eq!(s.scrub("a sk_live_abc123XYZ b"), "a {{hush:KEY}} b");
+        assert_eq!(s.scrub("a sk_live_abc123XYZ b"), "a {{tightlip:KEY}} b");
         let b64 = base64::engine::general_purpose::STANDARD.encode("sk_live_abc123XYZ");
-        assert_eq!(s.scrub(&format!("v={b64}")), "v={{hush:KEY}}");
+        assert_eq!(s.scrub(&format!("v={b64}")), "v={{tightlip:KEY}}");
         let hex: String = "sk_live_abc123XYZ".bytes().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(s.scrub(&hex), "{{hush:KEY}}");
-        assert_eq!(s.scrub("ZYX321cba_evil_ks"), "{{hush:KEY}}");
+        assert_eq!(s.scrub(&hex), "{{tightlip:KEY}}");
+        assert_eq!(s.scrub("ZYX321cba_evil_ks"), "{{tightlip:KEY}}");
     }
 
     #[test]
@@ -196,7 +196,7 @@ mod tests {
             out.extend(s.finish());
             assert_eq!(
                 String::from_utf8(out).unwrap(),
-                "before {{hush:KEY}} after sk_live_ab not it",
+                "before {{tightlip:KEY}} after sk_live_ab not it",
                 "cut at {cut}"
             );
         }
@@ -213,7 +213,7 @@ mod tests {
         let s = scrubber();
         let mut v = serde_json::json!({"stdout": "x sk_live_abc123XYZ", "code": 0, "l": ["sk_live_abc123XYZ"]});
         assert!(scrub_json(&s, &mut v));
-        assert_eq!(v, serde_json::json!({"stdout": "x {{hush:KEY}}", "code": 0, "l": ["{{hush:KEY}}"]}));
+        assert_eq!(v, serde_json::json!({"stdout": "x {{tightlip:KEY}}", "code": 0, "l": ["{{tightlip:KEY}}"]}));
     }
 
     #[test]

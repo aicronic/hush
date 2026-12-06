@@ -354,7 +354,7 @@ mod tests {
             ..Default::default()
         };
         let msg = deliver(&v, "API_KEY", &d).unwrap();
-        assert!(msg.contains("read: {{hush:API_KEY}}"), "{msg}");
+        assert!(msg.contains("read: {{tightlip:API_KEY}}"), "{msg}");
     }
 
     #[cfg(unix)]

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook grok prompt",
+            "command": "tightlip hook grok prompt",
             "timeout": 15,
             "failClosed": true
           }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook grok pre-tool",
+            "command": "tightlip hook grok pre-tool",
             "timeout": 15,
             "failClosed": true
           }

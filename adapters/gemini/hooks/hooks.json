@@ -5,9 +5,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook gemini prompt",
+            "command": "tightlip hook gemini prompt",
             "timeout": 15000,
-            "name": "hush-prompt"
+            "name": "tightlip-prompt"
           }
         ]
       }
@@ -18,9 +18,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook gemini pre-tool",
+            "command": "tightlip hook gemini pre-tool",
             "timeout": 15000,
-            "name": "hush-pre-tool"
+            "name": "tightlip-pre-tool"
           }
         ]
       }
@@ -31,9 +31,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook gemini post-tool",
+            "command": "tightlip hook gemini post-tool",
             "timeout": 15000,
-            "name": "hush-post-tool"
+            "name": "tightlip-post-tool"
           }
         ]
       }

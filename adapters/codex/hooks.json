@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook codex prompt",
+            "command": "tightlip hook codex prompt",
             "timeout": 15
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook codex pre-tool",
+            "command": "tightlip hook codex pre-tool",
             "timeout": 15
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook codex post-tool",
+            "command": "tightlip hook codex post-tool",
             "timeout": 15
           }
         ]

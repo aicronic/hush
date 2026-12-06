@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook claude prompt",
+            "command": "tightlip hook claude prompt",
             "timeout": 15
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook claude pre-tool",
+            "command": "tightlip hook claude pre-tool",
             "timeout": 15
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook claude post-tool",
+            "command": "tightlip hook claude post-tool",
             "timeout": 15
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hush hook claude stop",
+            "command": "tightlip hook claude stop",
             "timeout": 15
           }
         ]
