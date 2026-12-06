@@ -386,6 +386,19 @@ pub fn wrap_args(command: &mut Vec<String>) {
     }
 }
 
+/// Major version of the installed opencode, if it can be determined.
+fn opencode_major() -> Option<u32> {
+    let out = Command::new("opencode").arg("--version").stdin(std::process::Stdio::null()).output().ok()?;
+    parse_major(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn parse_major(version_output: &str) -> Option<u32> {
+    version_output
+        .split_whitespace()
+        .rev()
+        .find_map(|word| word.trim_start_matches('v').split('.').next()?.parse().ok())
+}
+
 fn mcp_toml(bin: &str) -> String {
     format!("[mcp_servers.tightlip]\ncommand = {bin:?}\nargs = [\"mcp\"]")
 }
@@ -445,12 +458,24 @@ fn setup(ctx: &Ctx, agent: &str, bin: &str, enable: bool) -> Result<()> {
         }
         "opencode" => {
             let dir = home.join(".config/opencode");
+            // The two plugin layouts must not coexist: opencode 0.x and 1.x
+            // refuse to start when a `plugins` directory is present.
+            ctx.remove(&dir.join("plugin/tightlip.ts"))?;
+            ctx.remove(&dir.join("plugins/tightlip"))?;
             if enable {
-                ctx.write(&dir.join("plugin/tightlip.ts"), &opencode_v1(bin))?;
-                ctx.write(&dir.join("plugins/tightlip/index.ts"), &opencode_v2(bin))?;
+                if opencode_major().is_some_and(|major| major < 2) {
+                    ctx.write(&dir.join("plugin/tightlip.ts"), &opencode_v1(bin))?;
+                } else {
+                    ctx.write(&dir.join("plugins/tightlip/index.ts"), &opencode_v2(bin))?;
+                }
             } else {
-                ctx.remove(&dir.join("plugin/tightlip.ts"))?;
-                ctx.remove(&dir.join("plugins/tightlip"))?;
+                // Leave no empty directory behind for opencode to reject.
+                for sub in ["plugins", "plugin"] {
+                    let d = dir.join(sub);
+                    if !ctx.dry && fs::read_dir(&d).is_ok_and(|mut entries| entries.next().is_none()) {
+                        let _ = fs::remove_dir(&d);
+                    }
+                }
             }
             ctx.set_block(&dir.join("AGENTS.md"), enable.then_some(INSTRUCTIONS), MD_OPEN, MD_CLOSE)?;
             if enable {
@@ -607,6 +632,14 @@ mod tests {
         );
         ctx.set_block(&path, None, TOML_OPEN, TOML_CLOSE).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "model = \"x\"\n");
+    }
+
+    #[test]
+    fn opencode_version_parsing() {
+        assert_eq!(parse_major("0.15.0\n"), Some(0));
+        assert_eq!(parse_major("opencode v2.4.5"), Some(2));
+        assert_eq!(parse_major("1.0.3"), Some(1));
+        assert_eq!(parse_major("not a version"), None);
     }
 
     #[test]
