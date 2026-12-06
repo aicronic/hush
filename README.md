@@ -20,7 +20,13 @@ curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh |
 
 This downloads the binary for your platform (Linux or macOS, x86_64 or arm64)
 from the latest release, checks its SHA-256, and puts it in `~/.local/bin`.
-Or with cargo: `cargo install tightlip`.
+
+Other ways:
+
+```sh
+brew install aicronic/tightlip/tightlip
+cargo install tightlip
+```
 
 ## Quick start
 
@@ -138,4 +144,6 @@ tightlip adapters .     # regenerate adapters/ and the marketplace manifest
 
 To release: bump `version` in `Cargo.toml`, commit, then push a matching tag
 (`git tag v0.2.0 && git push origin v0.2.0`). The release workflow builds the
-binaries and publishes them with checksums.
+binaries and publishes them with checksums. Then run `cargo publish`, and
+`gh workflow run update.yml --repo aicronic/homebrew-tightlip` to update the
+Homebrew formula straight away (it also checks for new releases every six hours).
