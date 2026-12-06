@@ -1,0 +1,13 @@
+{
+  "name": "tightlip",
+  "version": "0.0.1",
+  "description": "Placeholder for tightlip: paste secrets into terminal coding agents without the model ever seeing them. The tool itself is a native binary; see the README.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aicronic/tightlip.git"
+  },
+  "homepage": "https://github.com/aicronic/tightlip",
+  "keywords": ["secrets", "security", "agent", "cli", "redaction"],
+  "files": ["README.md"]
+}

@@ -8,7 +8,7 @@ repository = "https://github.com/aicronic/tightlip"
 readme = "README.md"
 keywords = ["secrets", "security", "agent", "cli", "redaction"]
 categories = ["command-line-utilities", "development-tools"]
-exclude = [".github/", "mise.toml"]
+exclude = [".github/", "mise.toml", "npm/"]
 
 [[bin]]
 name = "tightlip"
