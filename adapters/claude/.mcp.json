@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "hush": {
+      "command": "hush",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

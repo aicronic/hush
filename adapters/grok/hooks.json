@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hush hook grok prompt",
+            "timeout": 15,
+            "failClosed": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hush hook grok pre-tool",
+            "timeout": 15,
+            "failClosed": true
+          }
+        ]
+      }
+    ]
+  }
+}

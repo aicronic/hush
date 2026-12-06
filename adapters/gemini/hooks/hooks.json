@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hush hook gemini prompt",
+            "timeout": 15000,
+            "name": "hush-prompt"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hush hook gemini pre-tool",
+            "timeout": 15000,
+            "name": "hush-pre-tool"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hush hook gemini post-tool",
+            "timeout": 15000,
+            "name": "hush-post-tool"
+          }
+        ]
+      }
+    ]
+  }
+}

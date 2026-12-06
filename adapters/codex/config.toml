@@ -1,0 +1,3 @@
+[mcp_servers.hush]
+command = "hush"
+args = ["mcp"]

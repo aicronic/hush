@@ -1,0 +1,13 @@
+{
+  "name": "hush",
+  "owner": {
+    "name": "hush"
+  },
+  "plugins": [
+    {
+      "name": "hush",
+      "source": "./adapters/claude",
+      "description": "Paste secrets into the chat without the model ever seeing them"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "hush",
+  "version": "0.1.0",
+  "description": "Paste secrets into the chat without the model ever seeing them",
+  "license": "MIT",
+  "keywords": [
+    "secrets",
+    "security",
+    "env"
+  ]
+}
