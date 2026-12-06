@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2021"
 description = "Paste secrets into terminal coding agents without the model ever seeing them"
 license = "MIT"
+repository = "https://github.com/aicronic/tightlip"
+readme = "README.md"
+keywords = ["secrets", "security", "agent", "cli", "redaction"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = [".github/", "mise.toml"]
 
 [[bin]]
 name = "tightlip"

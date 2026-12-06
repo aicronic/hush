@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh |
 
 This downloads the binary for your platform (Linux or macOS, x86_64 or arm64)
 from the latest release, checks its SHA-256, and puts it in `~/.local/bin`.
-Or build from source: `cargo install --git https://github.com/aicronic/tightlip`.
+Or with cargo: `cargo install tightlip`.
 
 ## Quick start
 
