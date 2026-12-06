@@ -7,10 +7,24 @@ before the agent receives it, keeps the real value in your OS keychain, fills it
 in when a command needs it, scrubs it from command output, and can deliver it
 to a `.env` file or a cloud secret store on request.
 
+> **Status: experimental.** Linux is the tested platform. macOS builds pass CI
+> but have not been used with a real keychain or agent. Native Windows is not
+> supported yet; use WSL. Only the Claude Code integration has been run against
+> the real agent (see [Agent support](#agent-support)).
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aicronic/hush/main/install.sh | sh
+```
+
+This downloads the binary for your platform (Linux or macOS, x86_64 or arm64)
+from the latest release, checks its SHA-256, and puts it in `~/.local/bin`.
+Or build from source: `cargo install --git https://github.com/aicronic/hush`.
+
 ## Quick start
 
 ```sh
-cargo install --path .        # builds the `hush` binary
 hush install all              # set up every supported agent found on PATH
 hush claude                   # start an agent through the paste wrapper
 ```
@@ -47,7 +61,7 @@ opencode 2.x integrations are written to those agents' published hook
 documentation and have not been run against them.
 
 Claude Code can also install the plugin from this repository as a marketplace:
-`claude plugin marketplace add <path-or-repo>` then `claude plugin install hush@hush`
+`claude plugin marketplace add aicronic/hush` then `claude plugin install hush@hush`
 (this variant expects `hush` on `PATH`).
 
 ## Commands
@@ -113,8 +127,7 @@ Secret Service on Linux). Without one, hush falls back to a `0600` file and
 says so. `HUSH_BACKEND=file|keyring` forces a choice and `HUSH_HOME` moves the
 data directory.
 
-The paste wrapper needs macOS or Linux. Windows is untested: nothing here has
-been built or run on it. macOS is also untested; development was on Linux.
+The paste wrapper needs macOS or Linux.
 
 ## Development
 
@@ -122,3 +135,7 @@ been built or run on it. macOS is also untested; development was on Linux.
 cargo test
 hush adapters .     # regenerate adapters/ and the marketplace manifest
 ```
+
+To release: bump `version` in `Cargo.toml`, commit, then push a matching tag
+(`git tag v0.2.0 && git push origin v0.2.0`). The release workflow builds the
+binaries and publishes them with checksums.
