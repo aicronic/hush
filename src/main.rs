@@ -156,8 +156,8 @@ fn real_main() -> Result<i32> {
             if json {
                 let v: Vec<_> = vault
                     .entries()
-                    .iter()
-                    .map(|(n, _)| {
+                    .keys()
+                    .map(|n| {
                         let kind = vault.kind_of(n);
                         serde_json::json!({"name": n, "kind": kind, "hint": detect::hint(&kind), "placeholder": vault::placeholder(n)})
                     })
@@ -166,7 +166,7 @@ fn real_main() -> Result<i32> {
             } else if vault.entries().is_empty() {
                 println!("No secrets stored. Paste one into an agent started with `tightlip <agent>`, or run `tightlip add NAME`.");
             } else {
-                for (name, _) in vault.entries() {
+                for name in vault.entries().keys() {
                     let kind = vault.kind_of(name);
                     println!("{name:<32} {kind}");
                     if let Some(hint) = detect::hint(&kind) {

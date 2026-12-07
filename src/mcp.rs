@@ -47,8 +47,8 @@ fn call(name: &str, args: &Value) -> Result<String, String> {
             }
             Ok(vault
                 .entries()
-                .iter()
-                .map(|(n, _)| {
+                .keys()
+                .map(|n| {
                     let kind = vault.kind_of(n);
                     match crate::detect::hint(&kind) {
                         Some(hint) => format!("{} ({kind}): {hint}", vault::placeholder(n)),
