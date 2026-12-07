@@ -157,14 +157,21 @@ fn real_main() -> Result<i32> {
                 let v: Vec<_> = vault
                     .entries()
                     .iter()
-                    .map(|(n, e)| serde_json::json!({"name": n, "kind": e.kind, "placeholder": vault::placeholder(n)}))
+                    .map(|(n, _)| {
+                        let kind = vault.kind_of(n);
+                        serde_json::json!({"name": n, "kind": kind, "hint": detect::hint(&kind), "placeholder": vault::placeholder(n)})
+                    })
                     .collect();
                 println!("{}", serde_json::to_string_pretty(&v)?);
             } else if vault.entries().is_empty() {
                 println!("No secrets stored. Paste one into an agent started with `tightlip <agent>`, or run `tightlip add NAME`.");
             } else {
-                for (name, e) in vault.entries() {
-                    println!("{name:<32} {}", e.kind);
+                for (name, _) in vault.entries() {
+                    let kind = vault.kind_of(name);
+                    println!("{name:<32} {kind}");
+                    if let Some(hint) = detect::hint(&kind) {
+                        println!("    {hint}");
+                    }
                 }
                 let place = match vault.backend() {
                     vault::Backend::Keyring => "the OS keychain".to_string(),

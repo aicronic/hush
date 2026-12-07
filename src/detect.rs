@@ -68,6 +68,11 @@ fn patterns() -> &'static Vec<Pattern> {
             p("resend", "RESEND_API_KEY", r"\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{16,}", 0),
             p("supabase", "SUPABASE_KEY", r"\bsb_(?:secret|publishable)_[A-Za-z0-9_\-]{20,}", 0),
             p("neon", "NEON_API_KEY", r"\bnapi_[A-Za-z0-9]{40,}", 0),
+            // Cloudflare's prefixed formats: prefix, 40 characters, 8-character checksum.
+            p("cloudflare-account-token", "CLOUDFLARE_API_TOKEN", r"\bcfat_[A-Za-z0-9_\-]{40,}", 0),
+            p("cloudflare-user-token", "CLOUDFLARE_API_TOKEN", r"\bcfut_[A-Za-z0-9_\-]{40,}", 0),
+            p("cloudflare-global-key", "CLOUDFLARE_API_KEY", r"\bcfk_[A-Za-z0-9_\-]{40,}", 0),
+            p("cloudflare-access", "CF_ACCESS_CLIENT_SECRET", r"\bcfast_[A-Za-z0-9_\-]{40,}", 0),
             p(
                 "jwt",
                 "JWT",
@@ -158,6 +163,27 @@ fn env_name(raw: &str) -> Option<String> {
     Some(name)
 }
 
+/// The kind of a value that is, as a whole, one known token format.
+pub fn classify(value: &str) -> Option<&'static str> {
+    find(value, Mode::Strict)
+        .into_iter()
+        .find(|f| f.start == 0 && f.end == value.len())
+        .map(|f| f.kind)
+}
+
+/// What an agent needs to know to use a secret of this kind correctly, where
+/// the obvious approach fails. Shown next to the secret's name; it must not
+/// depend on the value.
+pub fn hint(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "cloudflare-account-token" => "Cloudflare account-owned API token (53 characters is correct). Send as `Authorization: Bearer`. Verify with GET /client/v4/accounts/<account_id>/tokens/verify; /user/tokens/verify answers \"Invalid API Token\" for this kind. GET /client/v4/accounts lists the account id. wrangler needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.",
+        "cloudflare-user-token" => "Cloudflare user API token (53 characters is correct). Send as `Authorization: Bearer`. Verify with GET /client/v4/user/tokens/verify.",
+        "cloudflare-global-key" => "Cloudflare Global API Key, not a bearer token. Send as `X-Auth-Key` together with `X-Auth-Email`.",
+        "cloudflare-access" => "Cloudflare Access service token secret. Send as `CF-Access-Client-Secret` together with `CF-Access-Client-Id`.",
+        _ => return None,
+    })
+}
+
 pub fn find(text: &str, mode: Mode) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
 
@@ -236,6 +262,25 @@ mod tests {
         let key = format!("sk_live_{}", "a1B2c3D4e5F6g7H8i9J0k1L2");
         let got = kinds(&format!("use {key} for billing"), Mode::Strict);
         assert_eq!(got, vec![("stripe", "STRIPE_SECRET_KEY".to_string(), key)]);
+    }
+
+    #[test]
+    fn cloudflare_prefixed_tokens() {
+        let body = format!("{}{}", "a1B2c3D4e5F6g7H8i9J0".repeat(2), "0a1b2c3d");
+        for (prefix, kind, name) in [
+            ("cfat_", "cloudflare-account-token", "CLOUDFLARE_API_TOKEN"),
+            ("cfut_", "cloudflare-user-token", "CLOUDFLARE_API_TOKEN"),
+            ("cfk_", "cloudflare-global-key", "CLOUDFLARE_API_KEY"),
+            ("cfast_", "cloudflare-access", "CF_ACCESS_CLIENT_SECRET"),
+        ] {
+            let token = format!("{prefix}{body}");
+            let got = kinds(&format!("my cf token: {token} | thanks"), Mode::Paste);
+            assert_eq!(got, vec![(kind, name.to_string(), token.clone())]);
+            assert_eq!(classify(&token), Some(kind));
+            assert!(hint(kind).is_some());
+        }
+        assert_eq!(classify("q7Rz2Lx9Vb4Nc8Md1Kf6Hj3Gs5Dp0AwE"), None);
+        assert_eq!(classify(&format!("x cfat_{body}")), None);
     }
 
     #[test]

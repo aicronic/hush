@@ -74,7 +74,7 @@ Claude Code can also install the plugin from this repository as a marketplace:
 
 ```
 tightlip add NAME                 store a secret (hidden prompt, or piped stdin)
-tightlip list                     names only
+tightlip list                     names and kinds, with a usage note where one is known
 tightlip rm NAME
 tightlip reveal NAME              prints the value, to an interactive terminal only
 tightlip run [-s NAME] -- cmd     run with secrets filled in and output scrubbed

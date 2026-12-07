@@ -237,6 +237,21 @@ impl Vault {
         Ok(out)
     }
 
+    /// The kind to show for a secret. A secret stored under a generic kind
+    /// (typed in by hand, or caught before its format was known) is
+    /// recognised by its value.
+    pub fn kind_of(&self, name: &str) -> String {
+        let stored = self.index.secrets.get(name).map(|e| e.kind.clone()).unwrap_or_default();
+        if matches!(stored.as_str(), "manual" | "high-entropy" | "assignment") {
+            if let Ok(Some(value)) = self.get(name) {
+                if let Some(kind) = crate::detect::classify(&value) {
+                    return kind.to_string();
+                }
+            }
+        }
+        stored
+    }
+
     /// Store `value` under `suggested` (or a numbered variant if that name
     /// holds something else) and return the name. A value already in the
     /// vault keeps its existing name.

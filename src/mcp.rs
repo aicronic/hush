@@ -48,7 +48,13 @@ fn call(name: &str, args: &Value) -> Result<String, String> {
             Ok(vault
                 .entries()
                 .iter()
-                .map(|(n, e)| format!("{} ({})", vault::placeholder(n), e.kind))
+                .map(|(n, _)| {
+                    let kind = vault.kind_of(n);
+                    match crate::detect::hint(&kind) {
+                        Some(hint) => format!("{} ({kind}): {hint}", vault::placeholder(n)),
+                        None => format!("{} ({kind})", vault::placeholder(n)),
+                    }
+                })
                 .collect::<Vec<_>>()
                 .join("\n"))
         }
