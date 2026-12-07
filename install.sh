@@ -54,8 +54,11 @@ main() {
 
     tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
     mkdir -p "$dir"
-    cp "$tmp/$name/tightlip" "$dir/tightlip"
-    chmod 755 "$dir/tightlip"
+    # Copy next to the target and rename over it: a running tightlip (an
+    # agent's hook or MCP server) cannot be overwritten in place.
+    cp "$tmp/$name/tightlip" "$dir/.tightlip.new"
+    chmod 755 "$dir/.tightlip.new"
+    mv -f "$dir/.tightlip.new" "$dir/tightlip"
 
     echo "Installed $("$dir/tightlip" --version) to $dir/tightlip"
     case ":$PATH:" in
