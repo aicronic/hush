@@ -1,6 +1,6 @@
 {
   "name": "tightlip",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Keeps pasted secrets out of the model's context",
   "mcpServers": {
     "tightlip": {
