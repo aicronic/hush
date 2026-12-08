@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The tightlip guide · install, set up your agent, paste, use, deliver, clean up</title>
+<meta name="description" content="The complete guide to tightlip: install, per-agent setup for Claude Code, Codex, Gemini CLI, opencode, Grok Build, Groq Code CLI and Aider, the paste flow, using secrets in commands, delivery to .env and cloud secret stores, storage, transcript cleanup, the threat model and troubleshooting.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://tightlip.aicronic.space/guide/">
+<meta property="og:title" content="The tightlip guide">
+<meta property="og:description" content="Everything from install to troubleshooting, for every supported agent.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://tightlip.aicronic.space/guide/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="tightlip home">
+      <svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="3" fill="#161410" stroke="#3a3127"/><rect x="4" y="9.5" width="14" height="3" rx="1" fill="#ff5c1a"/></svg>
+      tightlip
+    </a>
+    <ul>
+      <li class="hide-sm"><a href="/#how">How it works</a></li>
+      <li><a href="/guide/" aria-current="page">Guide</a></li>
+      <li><a href="https://github.com/aicronic/tightlip">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap guide">
+
+  <aside class="toc" aria-label="Contents">
+    <p class="eyebrow">Contents</p>
+    <ol>
+      <li><a href="#install"><span class="n">01</span>Install</a></li>
+      <li><a href="#agents"><span class="n">02</span>Set up your agent</a></li>
+      <li><a href="#session"><span class="n">03</span>Start a session</a></li>
+      <li><a href="#paste"><span class="n">04</span>Paste a secret</a></li>
+      <li><a href="#use"><span class="n">05</span>Use a secret</a></li>
+      <li><a href="#deliver"><span class="n">06</span>Deliver a secret</a></li>
+      <li><a href="#vault"><span class="n">07</span>The vault</a></li>
+      <li><a href="#sweep"><span class="n">08</span>Clean up transcripts</a></li>
+      <li><a href="#filters"><span class="n">09</span>Filters</a></li>
+      <li><a href="#per-agent"><span class="n">10</span>Per-agent notes</a></li>
+      <li><a href="#threat"><span class="n">11</span>Threat model</a></li>
+      <li><a href="#trouble"><span class="n">12</span>Troubleshooting</a></li>
+      <li><a href="#reference"><span class="n">13</span>Reference</a></li>
+      <li><a href="#dev"><span class="n">14</span>Development</a></li>
+    </ol>
+  </aside>
+
+  <article class="doc">
+    <p class="eyebrow">The complete guide · v0.1.3</p>
+    <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.8rem);margin:.5rem 0 1.5rem;max-width:16ch">Everything, from <em>install</em> to the edges.</h1>
+    <p class="dim" style="font-size:1.1rem">tightlip is a single binary. It needs no account, no daemon and no config file. This guide walks the whole surface in the order you will meet it. Commands shown with <code>$</code> run in your own terminal; the rest is what the agent does.</p>
+    <p class="note"><strong>Status: experimental.</strong> Linux is the tested platform. macOS builds pass CI but have not been used with a real keychain or agent. Native Windows is not supported; use WSL. Only the Claude Code integration has been run against the real agent.</p>
+
+    <h2 id="install"><span class="n">01</span>Install</h2>
+    <p>The installer downloads the binary for your platform from the latest GitHub release, checks its SHA-256 against the published checksums, and puts it in <code>~/.local/bin</code>. Nothing is installed if the checksum does not match.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh | sh</code></pre>
+    <p>Two variables change where it goes and which version you get:</p>
+<pre data-lang="sh"><code><span class="p">$ </span>TIGHTLIP_INSTALL_DIR=/usr/local/bin sh install.sh     <span class="c"># default ~/.local/bin</span>
+<span class="p">$ </span>TIGHTLIP_VERSION=v0.1.3 sh install.sh                 <span class="c"># default: latest release</span></code></pre>
+    <h3>Other ways</h3>
+<pre data-lang="sh"><code><span class="p">$ </span>brew install aicronic/tightlip/tightlip     <span class="c"># Homebrew tap, updated within hours of a release</span>
+<span class="p">$ </span>cargo install tightlip                      <span class="c"># from crates.io, builds from source</span>
+<span class="p">$ </span>cargo install --git https://github.com/aicronic/tightlip   <span class="c"># for a platform without a prebuilt binary</span></code></pre>
+    <p>Prebuilt binaries exist for Linux (x86_64 and arm64, static musl) and macOS (Intel and Apple silicon).</p>
+    <h3>Check it</h3>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip --version
+tightlip 0.1.3</code></pre>
+    <p>If the shell cannot find it, add the install directory to your PATH; the installer prints the exact line when that is needed.</p>
+    <h3>Upgrade</h3>
+    <p>Run the installer again. It copies the new binary next to the old one and renames it over the top, so it works even while an agent's hook or MCP server is still running the old one. Homebrew and cargo upgrade the usual way.</p>
+    <h3>Uninstall</h3>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip uninstall all          <span class="c"># remove hooks, plugins and instruction blocks from every agent</span>
+<span class="p">$ </span>rm ~/.local/bin/tightlip
+<span class="p">$ </span>rm -r ~/.local/share/tightlip     <span class="c"># the index and any file-backend values; on macOS: ~/Library/Application\ Support/tightlip. Keychain entries stay until you remove them.</span></code></pre>
+
+    <h2 id="agents"><span class="n">02</span>Set up your agent</h2>
+    <p>One command finds every supported agent on your PATH and installs its integration. Nothing is written to an agent you do not have.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip install all
+<span class="p">$ </span>tightlip install claude --dry-run      <span class="c"># print what would change without writing anything</span>
+<span class="p">$ </span>tightlip uninstall codex               <span class="c"># reverse it for one agent</span></code></pre>
+    <p>The agent names are <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>grok</code>, <code>groq</code>, <code>aider</code> and <code>all</code>. What each install writes:</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Agent</th><th>What install does</th><th>After installing</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code</td><td>Writes a plugin (hooks for UserPromptSubmit, PreToolUse, PostToolUse and Stop; an MCP server; a <code>secrets</code> skill) into tightlip's data directory as a local marketplace, then runs <code>claude plugin marketplace add</code> and <code>claude plugin install tightlip@tightlip</code>.</td><td>Start it with <code>tightlip claude</code>. Already-running sessions pick the plugin up after <code>/reload-plugins</code>.</td></tr>
+        <tr><td>Codex CLI</td><td>Merges hooks into <code>~/.codex/hooks.json</code>, adds the MCP server to <code>~/.codex/config.toml</code>, and adds an instructions block to <code>~/.codex/AGENTS.md</code>.</td><td>Codex skips new hooks until you approve them: run <code>/hooks</code> inside Codex once. Then <code>tightlip codex</code>.</td></tr>
+        <tr><td>Gemini CLI</td><td>Writes an extension to <code>~/.gemini/extensions/tightlip</code>: manifest, hooks, MCP server and a <code>GEMINI.md</code> context file.</td><td><code>tightlip gemini</code>. Hooks need a Gemini CLI version with hook support; older versions still get the wrapper, MCP server and instructions.</td></tr>
+        <tr><td>opencode</td><td>Writes a plugin into <code>~/.config/opencode</code>, in the layout that matches your opencode version (<code>plugin/tightlip.ts</code> for 0.x and 1.x, <code>plugins/tightlip/index.ts</code> for 2.x), and an instructions block in <code>AGENTS.md</code>.</td><td><code>tightlip opencode</code>.</td></tr>
+        <tr><td>Grok Build</td><td>Writes <code>~/.grok/hooks/tightlip.json</code> and adds the MCP server to <code>~/.grok/config.toml</code>.</td><td><code>tightlip grok</code>.</td></tr>
+        <tr><td>Groq Code CLI</td><td>Adds an instructions block to <code>.groq/context.md</code> in the current project. No hook system exists.</td><td>Secrets are only caught when you start it with <code>tightlip groq</code>.</td></tr>
+        <tr><td>Aider</td><td>Writes an instructions file into tightlip's data directory. No hook system exists.</td><td><code>tightlip aider</code> loads that file with <code>--read</code> and wraps the paste.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Blocks that tightlip adds to shared files such as <code>AGENTS.md</code> and <code>config.toml</code> are fenced with markers, so <code>uninstall</code> removes exactly what <code>install</code> added and leaves your own content alone. Existing hooks in a hooks file are kept; tightlip's are appended.</p>
+    <h3>Claude Code from the repository</h3>
+    <p>Instead of the local marketplace, Claude Code can install the plugin straight from GitHub. This variant expects <code>tightlip</code> on your PATH.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>claude plugin marketplace add aicronic/tightlip
+<span class="p">$ </span>claude plugin install tightlip@tightlip</code></pre>
+
+    <h2 id="session"><span class="n">03</span>Start a session</h2>
+    <p>Start the agent through tightlip. <code>tightlip &lt;agent&gt;</code> is shorthand for <code>tightlip wrap -- &lt;agent&gt;</code> and passes any further arguments through.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip claude
+<span class="p">$ </span>tightlip codex --model o3
+<span class="p">$ </span>tightlip wrap -- some-other-agent --flag     <span class="c"># any terminal program</span></code></pre>
+    <p>The wrapper runs the program in a pseudo-terminal, so colours, key bindings and resizing behave as before. It sets <code>TIGHTLIP_WRAPPED=1</code> in the child's environment, which the hooks use to know the paste layer is active. The wrapper needs macOS or Linux; on other platforms, the hook integrations still work on their own.</p>
+
+    <h2 id="paste"><span class="n">04</span>Paste a secret</h2>
+    <p>Paste as you normally would. Terminals mark a paste with bracketed-paste escape sequences; tightlip holds the pasted span until it is complete, redacts it, and passes the rest of your keystrokes through untouched. Input that arrives in one burst too fast to have been typed is treated as a paste as well.</p>
+    <h3>What the agent sees</h3>
+    <p>You paste</p>
+<pre><code>set STRIPE_SECRET_KEY=sk_live_51H8xQ2…9Qz in the worker</code></pre>
+    <p>The agent receives</p>
+<pre><code>set STRIPE_SECRET_KEY=<span class="ph">{{tightlip:STRIPE_SECRET_KEY}}</span> in the worker</code></pre>
+    <h3>How the name is chosen</h3>
+    <ol>
+      <li>An assignment right before the value, such as <code>STRIPE_KEY=…</code> or <code>stripe_key: …</code>, names it (uppercased, as an environment variable name).</li>
+      <li>Otherwise, a recognised format supplies a default: <code>STRIPE_SECRET_KEY</code>, <code>OPENAI_API_KEY</code>, <code>GITHUB_TOKEN</code>, <code>CLOUDFLARE_API_TOKEN</code> and so on.</li>
+      <li>Anything else caught by the heuristics is called <code>SECRET</code>, then <code>SECRET_2</code>, <code>SECRET_3</code>.</li>
+    </ol>
+    <p>Rename by storing it again under a better name and removing the old one, as in <a href="#vault">the vault</a> below.</p>
+    <h3>What is recognised</h3>
+    <p>Known formats, matched by shape and caught in any mode: private keys (PEM blocks), Anthropic, OpenAI, Stripe secret and webhook keys, GitHub and GitLab tokens, AWS access key ids, Slack, Google API keys, Groq, xAI, Hugging Face, npm, SendGrid, Twilio, Resend, Supabase, Neon, Cloudflare (account tokens, user tokens, the Global API Key and Access service tokens), JWTs, and passwords embedded in URLs.</p>
+    <p>In paste mode, tightlip also catches <code>name = value</code> pairs where the value looks random and contains a digit, and any value whose key mentions a password. Values that look like code or already contain a placeholder are skipped. The <code>--strict</code> flag of <code>tightlip redact</code> turns the heuristics off and keeps only the known formats.</p>
+    <h3>If you type a secret instead</h3>
+    <p>The prompt hook sees it before the model does. In Claude Code, Codex, Gemini CLI and Grok Build the message is blocked; tightlip stores the secret and shows you the redacted text to send instead. In opencode the plugin rewrites the prompt in place. Shortly afterwards, a detached <code>tightlip sweep</code> overwrites the value in the agent's transcript and history files, since agents write a blocked prompt to disk after the hook has returned.</p>
+    <p>Groq Code CLI and Aider have no prompt hook, so typed secrets are only caught there as a paste.</p>
+    <h3>A value pasted in pieces</h3>
+    <p>Some tokens carry a short prefix that the detector does not treat as part of the value, so a paste can land as a prefix in the clear plus a placeholder for the rest. Reassemble it once, outside the model's view, and store the whole value under one name:</p>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip run --script -- 'printf "AQ.%s" "<span class="ph">{{tightlip:SECRET_3}}</span>" | tightlip add GEMINI_API_KEY'
+<span class="p">$ </span>tightlip rm SECRET_3</code></pre>
+
+    <h2 id="use"><span class="n">05</span>Use a secret</h2>
+    <p>The agent never needs the value; it needs the command to run with the value in place. Two forms cover everything.</p>
+    <h3>As an environment variable</h3>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip run -s CLOUDFLARE_API_TOKEN -- npx wrangler deploy
+<span class="p">$ </span>tightlip run -s TOKEN=GITHUB_TOKEN -- ./release.sh        <span class="c"># expose GITHUB_TOKEN as $TOKEN</span>
+<span class="p">$ </span>tightlip run -s A -s B -- make deploy                      <span class="c"># several at once</span></code></pre>
+    <h3>Inline, with a placeholder</h3>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip run --script -- 'curl -H "Authorization: Bearer <span class="ph">{{tightlip:STRIPE_SECRET_KEY}}</span>" https://api.stripe.com/v1/balance'</code></pre>
+    <p>With <code>--script</code> the whole line is one shell script. The script travels to the shell in an environment variable that the shell unsets before running it, so the secret values never appear in any process's argument list, where <code>ps</code> could see them. Placeholders are filled correctly inside single quotes, double quotes and bare words.</p>
+    <p>Either way, everything the child prints is scrubbed before it reaches the terminal or the agent: the plain value and its base64, hex, URL-encoded and reversed forms become the placeholder.</p>
+    <h3>What the agent does on its own</h3>
+    <p>With the hooks installed, the agent does not have to remember any of this. When it issues a shell command that contains a placeholder, the command hook rewrites it to <code>tightlip run --script -- '…'</code>. A command that contains a raw secret value is refused with a note telling the model to use the placeholder. A placeholder for a name that does not exist is refused too.</p>
+    <p>In Claude Code the rewritten command is shown to you for approval, so you see where a secret is about to be used. Set <code>TIGHTLIP_PERMISSION=allow</code> in the agent's environment to skip that prompt. Codex treats an "ask" as a hook failure, so rewrites there are allowed through.</p>
+    <p>The installed instructions tell the model how to behave: use placeholders, run through <code>tightlip run</code>, read the hint from <code>tightlip list</code> before declaring a key invalid, deliver with <code>tightlip deliver</code> rather than writing a placeholder into a config file, and never try to print, decode or transform a secret.</p>
+
+    <h2 id="deliver"><span class="n">06</span>Deliver a secret</h2>
+    <p>Delivery puts a value where a program expects it, without printing it. Every target takes <code>--as VAR</code> to use a different name at the destination.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip deliver STRIPE_SECRET_KEY --to dotenv                            <span class="c"># ./.env, created 0600, existing line replaced in place</span>
+<span class="p">$ </span>tightlip deliver STRIPE_SECRET_KEY --to dotenv --file apps/api/.env --as STRIPE_KEY
+<span class="p">$ </span>tightlip deliver TLS_KEY --to file --file certs/server.key              <span class="c"># raw value, for keys and certificates</span>
+<span class="p">$ </span>tightlip deliver STRIPE_SECRET_KEY --to cloudflare --project my-worker    <span class="c"># wrangler secret put</span>
+<span class="p">$ </span>tightlip deliver STRIPE_SECRET_KEY --to cloudflare-pages --project my-site
+<span class="p">$ </span>tightlip deliver DEPLOY_TOKEN --to github --repo owner/repo               <span class="c"># gh secret set (repo defaults to the current one)</span>
+<span class="p">$ </span>tightlip deliver API_KEY --to vercel --environment production
+<span class="p">$ </span>tightlip deliver API_KEY --to fly --project my-app
+<span class="p">$ </span>tightlip deliver API_KEY --to exec -- kubectl create secret generic api --from-file=key=/dev/stdin</code></pre>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Target</th><th>Aliases</th><th>Options</th><th>Calls</th></tr></thead>
+      <tbody>
+        <tr><td><code>dotenv</code></td><td><code>env</code>, <code>.env</code></td><td><code>--file</code> (default <code>.env</code>), <code>--as</code></td><td>writes or replaces one <code>VAR=value</code> line, quoting as needed</td></tr>
+        <tr><td><code>file</code></td><td></td><td><code>--file</code></td><td>writes the bare value</td></tr>
+        <tr><td><code>cloudflare</code></td><td><code>cloudflare-workers</code>, <code>wrangler</code></td><td><code>--project</code> (Worker name), <code>--environment</code>, <code>--dir</code></td><td><code>wrangler secret put</code></td></tr>
+        <tr><td><code>cloudflare-pages</code></td><td></td><td><code>--project</code> (required), <code>--dir</code></td><td><code>wrangler pages secret put</code></td></tr>
+        <tr><td><code>github</code></td><td><code>gh</code></td><td><code>--repo</code>, <code>--environment</code>, <code>--dir</code></td><td><code>gh secret set</code></td></tr>
+        <tr><td><code>vercel</code></td><td></td><td><code>--environment</code>, <code>--dir</code></td><td><code>vercel env add</code></td></tr>
+        <tr><td><code>fly</code></td><td><code>flyctl</code></td><td><code>--project</code> (app), <code>--dir</code></td><td><code>fly secrets set</code></td></tr>
+        <tr><td><code>exec</code></td><td></td><td>the command after <code>--</code></td><td>runs it with the value on stdin</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Provider targets call that provider's own CLI and pass the value on stdin, so you need <code>wrangler</code>, <code>gh</code>, <code>vercel</code> or <code>fly</code> installed and logged in. Their output is scrubbed like any other. Agents reach the same feature through the <code>secret_deliver</code> MCP tool, which takes the same fields as JSON, or by running the command.</p>
+
+    <h2 id="vault"><span class="n">07</span>The vault</h2>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip add RESEND_API_KEY            <span class="c"># hidden prompt</span>
+<span class="p">$ </span>pbpaste | tightlip add RESEND_API_KEY  <span class="c"># or piped stdin; a trailing newline is dropped</span>
+<span class="p">$ </span>tightlip list                          <span class="c"># names, kinds, hints; `ls` works too</span>
+<span class="p">$ </span>tightlip list --json
+<span class="p">$ </span>tightlip rm RESEND_API_KEY             <span class="c"># `remove` works too</span>
+<span class="p">$ </span>tightlip reveal RESEND_API_KEY         <span class="c"># prints the value, interactive terminal only</span></code></pre>
+    <p>Names must start with a letter or underscore, use letters, digits and underscores, and be at most 64 characters. Storing a name that exists replaces its value.</p>
+    <p><code>reveal</code> refuses when stdin or stdout is not a terminal. Agents run commands without one, so a model cannot get a value by asking for it. Use it yourself when you need to paste a value into a browser.</p>
+    <h3>Hints</h3>
+    <p>For some kinds, <code>list</code> prints a note on how to use the secret where the obvious way fails. Cloudflare is the main case: an account-owned token is 53 characters, goes in <code>Authorization: Bearer</code>, and verifies at <code>/accounts/&lt;id&gt;/tokens/verify</code> rather than <code>/user/tokens/verify</code>; the Global API Key is not a bearer token at all and travels as <code>X-Auth-Key</code> with <code>X-Auth-Email</code>. The agent is told to read the hint before declaring a key invalid.</p>
+    <h3>Where values live</h3>
+    <p>Values are kept in the OS keychain: macOS Keychain, Windows Credential Manager, or Secret Service on Linux (GNOME Keyring, KWallet and the like). The index of names and kinds, never values, lives in the data directory: <code>~/.local/share/tightlip</code> on Linux, <code>~/Library/Application Support/tightlip</code> on macOS, created mode 0700.</p>
+    <p>Without a usable keychain, tightlip falls back to <code>secrets.json</code> in that directory, mode 0600, and prints a line saying so the first time. Two variables control this:</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>TIGHTLIP_BACKEND</code></td><td><code>keyring</code> or <code>file</code>. Forces the choice instead of detecting. Decided when the vault is first created.</td></tr>
+        <tr><td><code>TIGHTLIP_HOME</code></td><td>Moves the data directory. Useful for a throwaway vault in tests, or a per-project one.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2 id="sweep"><span class="n">08</span>Clean up transcripts</h2>
+    <p>A secret that reached an agent before tightlip was installed, or that slipped through, is still on disk. <code>sweep</code> finds every stored value in transcript and history files and overwrites each occurrence in place with asterisks, keeping file sizes and offsets intact.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>tightlip sweep                       <span class="c"># the known agents' locations</span>
+<span class="p">$ </span>tightlip sweep ~/notes ./logs        <span class="c"># specific files or directories</span></code></pre>
+    <p>The default locations are <code>~/.claude/projects</code> and <code>~/.claude/history.jsonl</code>, <code>~/.codex/history.jsonl</code> and <code>~/.codex/sessions</code>, <code>~/.gemini/tmp</code>, <code>~/.grok/sessions</code>, and Aider's <code>.aider.chat.history.md</code> and <code>.aider.input.history</code> in the current directory. Files with the extensions <code>jsonl</code>, <code>json</code>, <code>md</code>, <code>log</code>, <code>txt</code> and <code>history</code> are examined.</p>
+    <p>The prompt hook runs a sweep automatically after it blocks a message. It only ever removes values that are in the vault; a value tightlip never saw is not found.</p>
+    <p class="note"><strong>The provider's copy is out of reach.</strong> A sweep cleans your disk. Anything that already went to the model provider stayed there; rotate that key.</p>
+
+    <h2 id="filters"><span class="n">09</span>Filters</h2>
+    <p>Two commands turn tightlip into a plain stdin-to-stdout filter, for scripts and pipelines of your own.</p>
+<pre data-lang="sh"><code><span class="p">$ </span>cat deploy.log | tightlip scrub              <span class="c"># values already in the vault → placeholders</span>
+<span class="p">$ </span>cat pasted.txt | tightlip redact             <span class="c"># also detects and stores new secrets</span>
+<span class="p">$ </span>cat pasted.txt | tightlip redact --strict    <span class="c"># known formats only, no entropy heuristics</span></code></pre>
+    <p><code>scrub</code> is byte-safe and matches the encoded forms too. <code>redact</code> is what the wrapper and the prompt hook use.</p>
+
+    <h2 id="per-agent"><span class="n">10</span>Per-agent notes</h2>
+    <h3>Claude Code</h3>
+    <ul>
+      <li>The plugin brings hooks, an MCP server with <code>secret_list</code> and <code>secret_deliver</code>, and a <code>secrets</code> skill that explains placeholders to the model. Sessions already open need <code>/reload-plugins</code>.</li>
+      <li>A rewritten command asks for approval by default. <code>TIGHTLIP_PERMISSION=allow</code> turns that off.</li>
+      <li>Tool output is scrubbed and new known-format tokens are captured, so <code>cat .env</code> hands the model placeholders and stores the values.</li>
+    </ul>
+    <h3>Codex CLI</h3>
+    <ul>
+      <li>Codex ignores new hooks until approved: run <code>/hooks</code> inside Codex once after installing.</li>
+      <li>Codex fails open: if a hook errors, the action goes through.</li>
+      <li>Tool results are replaced with the scrubbed version.</li>
+    </ul>
+    <h3>Gemini CLI</h3>
+    <ul>
+      <li>Installed as an extension with hooks, an MCP server and a <code>GEMINI.md</code> context file. Hooks need a Gemini CLI version that supports them; older versions keep the wrapper, the MCP server and the instructions.</li>
+      <li>Gemini fails open on hook errors.</li>
+    </ul>
+    <h3>opencode</h3>
+    <ul>
+      <li>The plugin rewrites a prompt containing a secret rather than blocking it, and scrubs tool output on 0.x and 1.x. The 2.x plugin layout is written to the published plugin API and has not been run against it.</li>
+    </ul>
+    <h3>Grok Build</h3>
+    <ul>
+      <li>Hooks can block but not rewrite, so the model is told the wrapped command to run instead. Grok ignores PostToolUse output; scrubbing happens only through <code>tightlip run</code>.</li>
+    </ul>
+    <h3>Groq Code CLI and Aider</h3>
+    <ul>
+      <li>No hook system. The wrapper catches pastes, and an instructions file tells the model how to use placeholders. Typed secrets are not caught.</li>
+    </ul>
+
+    <h2 id="threat"><span class="n">11</span>Threat model</h2>
+    <h4>Protected</h4>
+    <ul>
+      <li>The value does not reach the model provider, the model's context, or the agent's transcript, as long as it entered through the wrapper or was caught by a hook.</li>
+      <li>Values never travel in a process argument list; <code>--script</code> uses an environment variable the shell unsets first.</li>
+      <li>Values do not appear in command output, in any of the encodings tightlip knows.</li>
+    </ul>
+    <h4>Not protected</h4>
+    <ul>
+      <li><b>A model that uses a secret can leak it.</b> An agent allowed to run <code>tightlip run</code> can send the value to any host its shell can reach; tightlip does not restrict where a secret is used. Review commands that use secrets.</li>
+      <li><b>Scrubbing is best effort.</b> A command that splits, encrypts or embeds the value mid-string before encoding defeats it.</li>
+      <li><b>Detection is heuristic</b> outside the known formats. It can miss a secret or flag something harmless. <code>tightlip add</code> stores anything explicitly; <code>tightlip rm</code> undoes a false positive.</li>
+      <li><b>Typed secrets on agents without a prompt hook</b> are only caught as a paste.</li>
+      <li><b>Hooks that fail open.</b> Codex and Gemini let an action through if a hook errors.</li>
+      <li><b>Local compromise.</b> Anyone who can run commands as your user can run <code>tightlip run</code>. The keychain protects values at rest, not from you.</li>
+    </ul>
+
+    <h2 id="trouble"><span class="n">12</span>Troubleshooting</h2>
+    <h3>The agent says the key is invalid</h3>
+    <p>Run <code>tightlip list</code> and read the hint next to the name. Many providers now add a prefix and a checksum, so length is not a signal. Cloudflare tokens in particular have several kinds that verify at different endpoints.</p>
+    <h3>The agent's command was refused</h3>
+    <p>The command hook refuses a command that contains a raw secret value, or a placeholder whose name does not exist in the vault. Check <code>tightlip list</code> for the exact name; placeholders are case-sensitive.</p>
+    <h3>tightlip reveal says it only prints to an interactive terminal</h3>
+    <p>That is deliberate. Run it in your own shell, not through an agent, a pipe or a script.</p>
+    <h3>"no OS keychain available"</h3>
+    <p>On a headless Linux box or inside some containers there is no Secret Service. tightlip falls back to a 0600 file and tells you. If you later get a keychain, set <code>TIGHTLIP_BACKEND=keyring</code> and re-add the secrets, or keep the file backend on purpose.</p>
+    <h3>Codex ignores the hooks</h3>
+    <p>Run <code>/hooks</code> inside Codex and approve them. This is a Codex safety measure, done once.</p>
+    <h3>Claude Code does not see the plugin</h3>
+    <p>Run <code>/reload-plugins</code> in open sessions, or start a new one with <code>tightlip claude</code>. If <code>claude</code> was not on PATH at install time, the install output prints the two <code>claude plugin</code> commands to run by hand.</p>
+    <h3>"unknown command"</h3>
+    <p><code>tightlip &lt;name&gt;</code> only accepts the supported agent names. For any other program use <code>tightlip wrap -- &lt;command&gt;</code>.</p>
+    <h3>A paste came through in pieces</h3>
+    <p>See <a href="#paste">Paste a secret</a>: reassemble it once with <code>tightlip run --script</code> piping into <code>tightlip add</code>, and remove the fragment.</p>
+    <h3>Something was caught that is not a secret</h3>
+    <p><code>tightlip rm NAME</code>. The heuristics are tuned for pastes with high-entropy values; ordinary text is left alone, but a random-looking identifier next to an <code>=</code> can be mistaken.</p>
+
+    <h2 id="reference"><span class="n">13</span>Reference</h2>
+    <h3>Commands</h3>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>tightlip &lt;agent&gt; [args]</code></td><td>Start a supported agent through the paste wrapper. Shorthand for <code>wrap</code>.</td></tr>
+        <tr><td><code>tightlip wrap -- &lt;cmd&gt;</code></td><td>Run any program in the paste wrapper.</td></tr>
+        <tr><td><code>tightlip add NAME</code></td><td>Store a secret from a hidden prompt or piped stdin.</td></tr>
+        <tr><td><code>tightlip list [--json]</code> · <code>ls</code></td><td>Names, kinds and hints. JSON includes the placeholder for each.</td></tr>
+        <tr><td><code>tightlip rm NAME</code> · <code>remove</code></td><td>Delete a secret.</td></tr>
+        <tr><td><code>tightlip reveal NAME</code></td><td>Print the value, interactive terminal only.</td></tr>
+        <tr><td><code>tightlip run [-s NAME | -s VAR=NAME]… [--script] -- cmd</code></td><td>Run with secrets in the environment or filled into a script; scrub output.</td></tr>
+        <tr><td><code>tightlip deliver NAME --to TARGET [--as VAR] [--file] [--project] [--environment] [--repo] [--dir] [-- cmd]</code></td><td>Write a secret to its destination.</td></tr>
+        <tr><td><code>tightlip redact [--strict]</code></td><td>stdin filter: replace and store secrets.</td></tr>
+        <tr><td><code>tightlip scrub</code></td><td>stdin filter: replace values already stored.</td></tr>
+        <tr><td><code>tightlip sweep [paths]</code></td><td>Overwrite stored values in transcript and history files.</td></tr>
+        <tr><td><code>tightlip install &lt;agent|all&gt; [--dry-run]</code></td><td>Set up an agent integration.</td></tr>
+        <tr><td><code>tightlip uninstall &lt;agent|all&gt; [--dry-run]</code></td><td>Undo it.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Hidden commands used by the integrations: <code>tightlip hook &lt;agent&gt; &lt;event&gt;</code> (reads JSON on stdin, writes a decision), <code>tightlip mcp</code> (stdio MCP server) and <code>tightlip adapters &lt;dir&gt;</code> (writes the distributable adapter files).</p>
+    <h3>Environment variables</h3>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variable</th><th>Where</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>TIGHTLIP_HOME</code></td><td>any command</td><td>Data directory for the index and file backend.</td></tr>
+        <tr><td><code>TIGHTLIP_BACKEND</code></td><td>any command</td><td><code>keyring</code> or <code>file</code>.</td></tr>
+        <tr><td><code>TIGHTLIP_PERMISSION</code></td><td>agent's environment</td><td><code>allow</code> skips the approval prompt for rewritten commands in Claude Code.</td></tr>
+        <tr><td><code>TIGHTLIP_WRAPPED</code></td><td>set by the wrapper</td><td><code>1</code> inside a wrapped agent.</td></tr>
+        <tr><td><code>TIGHTLIP_INSTALL_DIR</code>, <code>TIGHTLIP_VERSION</code></td><td>install.sh</td><td>Where the binary goes and which release.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <h3>The placeholder</h3>
+    <p><code>{{tightlip:NAME}}</code>, where NAME matches <code>[A-Za-z_][A-Za-z0-9_]*</code>. That exact text is what the model reads, writes into commands, and sees in output.</p>
+    <h3>MCP tools</h3>
+    <p><code>secret_list</code> returns the names, kinds and hints. <code>secret_deliver</code> takes <code>name</code>, <code>to</code> and the optional delivery fields (<code>as</code>, <code>file</code>, <code>project</code>, <code>environment</code>, <code>repo</code>, <code>dir</code>, <code>command</code>) and returns the scrubbed result.</p>
+
+    <h2 id="dev"><span class="n">14</span>Development</h2>
+<pre data-lang="sh"><code><span class="p">$ </span>git clone https://github.com/aicronic/tightlip &amp;&amp; cd tightlip
+<span class="p">$ </span>cargo test
+<span class="p">$ </span>cargo run -- list
+<span class="p">$ </span>tightlip adapters .        <span class="c"># regenerate adapters/ and the marketplace manifest after changing an integration</span></code></pre>
+    <p>CI runs the tests on Linux, macOS and Windows. A release is a version bump in <code>Cargo.toml</code>, a commit, and a matching tag; the release workflow builds the four binaries and publishes them with a <code>SHA256SUMS</code> file. Then <code>cargo publish</code>, and a workflow in the Homebrew tap updates the formula within hours (or at once with <code>gh workflow run update.yml --repo aicronic/homebrew-tightlip</code>).</p>
+    <p>Issues and pull requests: <a href="https://github.com/aicronic/tightlip">github.com/aicronic/tightlip</a>. MIT licence.</p>
+  </article>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <a href="https://aicronic.space">Rishabh Bhardwaz</a> · MIT licence</span>
+    <span><a href="https://github.com/aicronic/tightlip">github.com/aicronic/tightlip</a> · <a href="https://aicronic.space">aicronic.space</a></span>
+  </div>
+</footer>
+</body>
+</html>

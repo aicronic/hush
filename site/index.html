@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tightlip · Paste secrets into a coding agent without the model ever seeing them</title>
+<meta name="description" content="tightlip swaps a pasted API key for a placeholder before your terminal coding agent reads it. The real value stays in your OS keychain, is filled in when a command runs, scrubbed from output, and delivered to .env or cloud secret stores on request. Open source, Rust, works with Claude Code, Codex, Gemini CLI, opencode, Grok Build and any terminal program.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://tightlip.aicronic.space/">
+<meta property="og:title" content="tightlip · the model never sees the key">
+<meta property="og:description" content="Paste secrets into Claude Code, Codex, Gemini CLI and other terminal agents without the model ever seeing them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tightlip.aicronic.space/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:creator" content="@aicronic">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="tightlip home">
+      <svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="3" fill="#161410" stroke="#3a3127"/><rect x="4" y="9.5" width="14" height="3" rx="1" fill="#ff5c1a"/></svg>
+      tightlip
+    </a>
+    <ul>
+      <li class="hide-sm"><a href="#how">How it works</a></li>
+      <li class="hide-sm"><a href="#agents">Agents</a></li>
+      <li><a href="/guide/">Guide</a></li>
+      <li><a href="https://github.com/aicronic/tightlip">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow rise rise-1">Open source · Rust · v0.1.3 · macOS &amp; Linux · experimental</p>
+      <h1 class="display rise rise-2">Paste the key. <em>The model gets a placeholder.</em></h1>
+      <p class="lede rise rise-3">tightlip sits between your terminal and your coding agent. A pasted API key becomes <b>{{tightlip:STRIPE_SECRET_KEY}}</b> before the agent reads it. The real value stays in your OS keychain, is filled in when a command needs it, is scrubbed from the output, and can be delivered to a <b>.env</b> file or a cloud secret store on request.</p>
+      <div class="install rise rise-4">
+        <pre><code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh | sh</code></pre>
+        <button type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/aicronic/tightlip/main/install.sh | sh">Copy</button>
+      </div>
+      <p class="alt rise rise-4">or <code>brew install aicronic/tightlip/tightlip</code> · <code>cargo install tightlip</code></p>
+      <div class="cta rise rise-5">
+        <a class="btn solid" href="/guide/">Read the guide</a>
+        <a class="btn" href="https://github.com/aicronic/tightlip">Source on GitHub ↗</a>
+      </div>
+    </div>
+
+    <div class="term rise rise-5" aria-label="Terminal demonstration: a pasted key is replaced with a placeholder">
+      <div class="bar-top"><span>terminal</span><span>tightlip claude</span></div>
+      <div class="line"><span class="p">$ </span><span class="typed">tightlip claude</span></div>
+      <div class="line paste"><span class="p">&gt; </span><span class="before">STRIPE_SECRET_KEY=<span class="key">sk_live_51H8xQ2kT…9Qz</span></span><span class="after"><span class="p">&gt; </span>STRIPE_SECRET_KEY=<span class="chip">{{tightlip:STRIPE_SECRET_KEY}}</span></span></div>
+      <div class="line sys">· value → OS keychain. model context → clean.</div>
+      <div class="line sys">· commands run via <span style="color:var(--acc-soft)">tightlip run</span>, output scrubbed.<span class="cursor"></span></div>
+    </div>
+  </section>
+
+  <section class="section" id="why">
+    <div class="section-head">
+      <h2>Agents need the value.<br>Models don't.</h2>
+      <p class="dim">The command that deploys your app needs the real key. The model that writes the command only needs to know the key exists and what it is called. tightlip keeps those two things apart.</p>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="n">01</span><h3>The transcript is a liability.</h3><p>Every secret you paste into an agent ends up in the provider's request logs and in a history file on disk. With tightlip, both hold a placeholder.</p></div>
+      <div class="card"><span class="n">02</span><h3>Nothing to remember.</h3><p>Start the agent with <code>tightlip claude</code> instead of <code>claude</code>. Paste as usual. Hooks catch what you type by hand, and clean the transcript afterwards.</p></div>
+      <div class="card"><span class="n">03</span><h3>The agent still gets things done.</h3><p>It writes <code>{{tightlip:API_KEY}}</code> into a command; tightlip fills the value in outside the model's view, runs it, and scrubs the output. Delivery to .env, Cloudflare, GitHub, Vercel and Fly is one command.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="section-head">
+      <h2>Five layers, each one a backstop for the last.</h2>
+      <p class="dim">The paste wrapper does most of the work. The hooks exist for the moments it can't see: a typed secret, a <code>.env</code> file the agent reads, a value that comes back in command output.</p>
+    </div>
+    <ol class="layers">
+      <li><span class="n">01</span><span class="what">Paste wrapper</span><span class="how"><code>tightlip &lt;agent&gt;</code> runs the agent in a pseudo-terminal and replaces secrets in pasted text with placeholders before the agent reads a byte. Works with any terminal program.</span></li>
+      <li><span class="n">02</span><span class="what">Prompt hook</span><span class="how">For secrets typed by hand or pasted without the wrapper: blocks the message, stores the secret, shows you the redacted text to resend, then removes the value from the agent's transcript and history.</span></li>
+      <li><span class="n">03</span><span class="what">Command hook</span><span class="how">A shell command containing a placeholder is rewritten to <code>tightlip run --script -- '…'</code>, which fills the value in outside the model's view. In Claude Code it asks for approval first.</span></li>
+      <li><span class="n">04</span><span class="what">Output scrubbing</span><span class="how"><code>tightlip run</code> and the output hook replace stored values with placeholders: plain, base64, hex, URL-encoded, reversed. The output hook also captures tokens of known formats it hasn't seen before, for example when the agent cats a <code>.env</code>.</span></li>
+      <li><span class="n">05</span><span class="what">Delivery</span><span class="how"><code>tightlip deliver</code> writes a secret where it is needed without printing it: a dotenv file, <code>wrangler secret put</code>, <code>gh secret set</code>, Vercel, Fly, a file, or any command that reads stdin. Agents reach the same thing through an MCP tool.</span></li>
+    </ol>
+  </section>
+
+  <section class="section" id="agents">
+    <div class="section-head">
+      <h2>Works with the agents you already use.</h2>
+      <p class="dim">One install command sets up every supported agent found on your PATH. Anything else gets the paste wrapper through <code>tightlip wrap -- &lt;command&gt;</code>.</p>
+    </div>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Agent</th><th>Setup</th><th>Paste swap</th><th>Prompt backstop</th><th>Command rewrite</th><th>Output scrub</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code</td><td>plugin (hooks, MCP, skill)</td><td>wrapper</td><td>blocks</td><td>yes</td><td>yes</td></tr>
+        <tr><td>Codex CLI</td><td>hooks, MCP, AGENTS.md</td><td>wrapper</td><td>blocks</td><td>yes</td><td>yes (replaces the result)</td></tr>
+        <tr><td>Gemini CLI</td><td>extension (hooks, MCP, GEMINI.md)</td><td>wrapper</td><td>blocks</td><td>yes</td><td>yes (replaces the result)</td></tr>
+        <tr><td>opencode</td><td>plugin, AGENTS.md</td><td>wrapper, plus the plugin rewrites the prompt</td><td>rewrites</td><td>yes</td><td>yes (0.x/1.x plugin)</td></tr>
+        <tr><td>Grok Build</td><td>hooks, MCP</td><td>wrapper</td><td>blocks</td><td>model is told the wrapped command</td><td><code>tightlip run</code> only</td></tr>
+        <tr><td>Groq Code CLI</td><td>.groq/context.md</td><td>wrapper</td><td>none</td><td>model follows instructions</td><td><code>tightlip run</code> only</td></tr>
+        <tr><td>Aider</td><td>--read instructions file</td><td>wrapper</td><td>none</td><td>model follows instructions</td><td><code>tightlip run</code> only</td></tr>
+        <tr><td>Anything else</td><td><code>tightlip wrap -- &lt;command&gt;</code></td><td>wrapper</td><td>none</td><td>none</td><td><code>tightlip run</code> only</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note"><strong>Tested against the real agent:</strong> the Claude Code plugin. The opencode 0.x plugin was exercised with simulated hook calls. Codex, Gemini, Grok Build and opencode 2.x integrations are written to those agents' published hook documentation and have not been run against them. Linux is the tested platform; macOS builds pass CI. Windows: use WSL.</p>
+  </section>
+
+  <section class="section" id="commands">
+    <div class="section-head">
+      <h2>Nine commands. You'll use three.</h2>
+      <p class="dim">Start the agent through tightlip, let it run commands with <code>tightlip run</code>, and deliver secrets with <code>tightlip deliver</code>. The rest is for when something unusual happens.</p>
+    </div>
+<pre><code><span class="k">tightlip claude</span>                     <span class="c"># start an agent through the paste wrapper (codex, gemini, opencode, grok, groq, aider too)</span>
+<span class="k">tightlip run</span> -s NAME -- cmd         <span class="c"># run cmd with NAME in its environment, output scrubbed</span>
+<span class="k">tightlip run</span> --script -- '…'        <span class="c"># same, for a shell line containing {{tightlip:NAME}}</span>
+<span class="k">tightlip deliver</span> NAME --to …        <span class="c"># dotenv · file · cloudflare · cloudflare-pages · github · vercel · fly · exec</span>
+<span class="k">tightlip add</span> NAME                   <span class="c"># store a secret by hand (hidden prompt, or piped stdin)</span>
+<span class="k">tightlip list</span>                       <span class="c"># names and kinds, with a usage hint where one is known</span>
+<span class="k">tightlip rm</span> NAME
+<span class="k">tightlip reveal</span> NAME                <span class="c"># prints the value, to an interactive terminal only</span>
+<span class="k">tightlip sweep</span> [paths]              <span class="c"># overwrite stored values found in agent transcripts</span>
+<span class="k">tightlip install</span> all                <span class="c"># set up every supported agent on PATH (--dry-run to preview)</span></code></pre>
+  </section>
+
+  <section class="section" id="limits">
+    <div class="section-head">
+      <h2>What it protects. What it doesn't.</h2>
+      <p class="dim">tightlip is honest about its edges. Read these before trusting it with anything that matters.</p>
+    </div>
+    <div class="limits">
+      <div>
+        <h4>Protected</h4>
+        <ul>
+          <li><b>The value does not reach the model provider</b>, the model's context, or the agent's transcript, as long as it entered through the wrapper or was caught by a hook.</li>
+          <li><b>Values live in the OS keychain</b> (macOS Keychain, Windows Credential Manager, Secret Service on Linux), with a 0600 file fallback that says so.</li>
+          <li><b><code>reveal</code> refuses to print to anything but an interactive terminal</b>, so an agent cannot simply ask for the value.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Not protected</h4>
+        <ul>
+          <li><b>A model that uses a secret can leak it.</b> An agent allowed to run <code>tightlip run</code> can send the value to any host its shell can reach. Review commands that use secrets; Claude Code asks for approval by default.</li>
+          <li><b>Output scrubbing is best effort.</b> A command that transforms the value another way defeats it.</li>
+          <li><b>Detection is heuristic.</b> Known token formats are reliable; other values are caught by <code>name = value</code> patterns and entropy.</li>
+          <li><b>Hooks that fail open.</b> Codex and Gemini let an action through if a hook errors. Codex ignores hooks until you approve them.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="next">
+    <div class="section-head">
+      <h2>Ten minutes to a quieter transcript.</h2>
+      <p class="dim">The guide covers install, per-agent setup, the paste flow, delivery targets, storage, cleanup, the threat model and troubleshooting.</p>
+    </div>
+    <div class="cta">
+      <a class="btn solid" href="/guide/">Read the complete guide</a>
+      <a class="btn" href="https://github.com/aicronic/tightlip/releases">Releases ↗</a>
+      <a class="btn" href="https://crates.io/crates/tightlip">crates.io ↗</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <a href="https://aicronic.space">Rishabh Bhardwaz</a> · MIT licence</span>
+    <span><a href="https://github.com/aicronic/tightlip">github.com/aicronic/tightlip</a> · <a href="https://aicronic.space">aicronic.space</a></span>
+  </div>
+</footer>
+
+<script>
+  for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); } catch {}
+  });
+</script>
+</body>
+</html>

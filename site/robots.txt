@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tightlip.aicronic.space/sitemap.xml

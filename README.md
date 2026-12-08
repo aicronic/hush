@@ -2,6 +2,8 @@
 
 Paste secrets into a terminal coding agent without the model ever seeing them.
 
+Site and complete guide: [tightlip.aicronic.space](https://tightlip.aicronic.space) (source in `site/`).
+
 tightlip swaps a pasted API key for a placeholder such as `{{tightlip:STRIPE_SECRET_KEY}}`
 before the agent receives it, keeps the real value in your OS keychain, fills it
 in when a command needs it, scrubs it from command output, and can deliver it
