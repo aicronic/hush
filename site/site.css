@@ -50,7 +50,7 @@ td code { white-space: nowrap; }
 .brand svg { width: 22px; height: 22px; }
 .nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1.4rem; font: 500 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; max-width: none; }
 .nav ul a { text-decoration: none; color: var(--dim); } .nav ul a:hover, .nav ul a[aria-current] { color: var(--bone); }
-@media (max-width: 640px) { .nav .hide-sm { display: none; } .term { font-size: 11.5px; padding: .9rem .9rem 1rem; } .term .line { white-space: normal; overflow: visible; } .term .before { display: none; } .term .after { position: static; opacity: 1; animation: none; white-space: normal; } .term .after .chip { animation: none; } }
+@media (max-width: 640px) { .nav .hide-sm { display: none; } }
 
 .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.15rem; font: 500 13px/1 var(--mono); letter-spacing: .06em; text-decoration: none; border: 1px solid var(--line); border-radius: 2px; color: var(--bone); transition: border-color .2s, background .2s; }
 .btn:hover { border-color: var(--acc); }
@@ -145,4 +145,13 @@ footer a { text-decoration: none; } footer a:hover { color: var(--bone); }
   .rise { animation: none; opacity: 1; transform: none; }
   .term .typed { animation: none; width: 15ch; } .term .paste, .term .sys { animation: none; opacity: 1; }
   .term .before { animation: none; opacity: 0; } .term .after { animation: none; opacity: 1; } .term .after .chip { animation: none; } .term .cursor { animation: none; }
+}
+
+/* phones: the demo shows its final state and wraps; these sit last so they win */
+@media (max-width: 640px) {
+  .term { font-size: 11.5px; padding: .9rem .9rem 1rem; }
+  .term .line { white-space: normal; overflow: visible; }
+  .term .before, .term .paste > .p { display: none; }
+  .term .after { position: static; opacity: 1; animation: none; white-space: normal; }
+  .term .after .chip { animation: none; }
 }
