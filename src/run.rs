@@ -146,7 +146,19 @@ pub fn spawn_scrubbed(
         cmd.stdin(Stdio::piped());
     }
     let program = cmd.get_program().to_string_lossy().into_owned();
-    let mut child = cmd.spawn().with_context(|| format!("could not start '{program}'"))?;
+    // "Text file busy": the program was written a moment ago and another
+    // process still holds it open. That clears by itself, so try again.
+    let mut tries = 0;
+    let spawned = loop {
+        match cmd.spawn() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 20 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            other => break other,
+        }
+    };
+    let mut child = spawned.with_context(|| format!("could not start '{program}'"))?;
     let secrets = Arc::new(secrets);
 
     let (out_sink, err_sink): (Box<dyn Write + Send>, Box<dyn Write + Send>) = match &output {

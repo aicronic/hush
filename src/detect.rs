@@ -10,6 +10,9 @@ pub enum Mode {
     /// Known formats, `key = value` assignments and high-entropy tokens.
     /// Used on text the user pasted or typed.
     Paste,
+    /// Known formats and `key = value` assignments, without guessing at
+    /// unlabelled strings. Used in place of `Paste` when guessing is off.
+    Labelled,
     /// Known formats only. Used on tool output, where hashes, ids and
     /// lockfile checksums would otherwise be mangled.
     Strict,
@@ -201,7 +204,7 @@ pub fn find(text: &str, mode: Mode) -> Vec<Finding> {
         }
     }
 
-    if mode == Mode::Paste {
+    if mode != Mode::Strict {
         for caps in assignment().captures_iter(text) {
             let v = caps.get(2).unwrap();
             let value = v.as_str();
@@ -217,6 +220,8 @@ pub fn find(text: &str, mode: Mode) -> Vec<Finding> {
             let name = env_name(caps.get(1).unwrap().as_str()).unwrap_or_else(|| "SECRET".into());
             out.push(Finding { start: v.start(), end: v.end(), kind: "assignment", name });
         }
+    }
+    if mode == Mode::Paste {
         for m in bare_token().find_iter(text) {
             let s = m.as_str();
             let all_hex = s.bytes().all(|b| b.is_ascii_hexdigit());
@@ -334,6 +339,16 @@ mod tests {
         ] {
             assert_eq!(kinds(text, Mode::Paste), vec![], "{text}");
         }
+    }
+
+    #[test]
+    fn guessing_off_keeps_labelled_and_known_secrets() {
+        let link = "open https://example.com/share/q7Rz2Lx9Vb4Nc8Md1Kf6Hj3Gs5Dp0AwE please";
+        assert_eq!(kinds(link, Mode::Paste).len(), 1);
+        assert_eq!(kinds(link, Mode::Labelled), vec![]);
+        assert_eq!(kinds("db_password: Xk9mQ2vL8pRw4TzN", Mode::Labelled).len(), 1);
+        let key = format!("sk_live_{}", "a1B2c3D4e5F6g7H8i9J0k1L2");
+        assert_eq!(kinds(&key, Mode::Labelled)[0].0, "stripe");
     }
 
     #[test]

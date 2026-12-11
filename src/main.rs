@@ -1,3 +1,4 @@
+mod config;
 mod deliver;
 mod detect;
 mod hook;
@@ -92,6 +93,16 @@ enum Cmd {
         /// Print what would change without writing anything
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Show or change settings: `tightlip config`, `tightlip config guess off`
+    Config {
+        /// guess, confirm or capture-output
+        setting: Option<String>,
+        /// on or off
+        value: Option<String>,
+        /// Print the settings instead of asking about each one
+        #[arg(long)]
+        list: bool,
     },
     /// Undo `tightlip install`
     Uninstall {
@@ -208,7 +219,7 @@ fn real_main() -> Result<i32> {
         Cmd::Redact { strict } => {
             let mut text = String::new();
             std::io::stdin().read_to_string(&mut text)?;
-            let mode = if strict { detect::Mode::Strict } else { detect::Mode::Paste };
+            let mode = if strict { detect::Mode::Strict } else { config::paste_mode() };
             let mut vault = Vault::open()?;
             let known = scrub::Scrubber::new(&vault.all()?).scrub(&text);
             let (out, _) = vault::capture(&mut vault, &known, mode)?;
@@ -248,7 +259,13 @@ fn real_main() -> Result<i32> {
             }
             Ok(0)
         }
-        Cmd::Install { agent, dry_run } => install::install(&agent, dry_run).map(|_| 0),
+        Cmd::Install { agent, dry_run } => {
+            if !dry_run {
+                config::first_run()?;
+            }
+            install::install(&agent, dry_run).map(|_| 0)
+        }
+        Cmd::Config { setting, value, list } => config::command(setting, value, list).map(|_| 0),
         Cmd::Uninstall { agent, dry_run } => install::uninstall(&agent, dry_run).map(|_| 0),
         Cmd::Hook { agent, event } => hook::main(&agent, &event),
         Cmd::Adapters { dir } => install::export(&dir).map(|_| 0),

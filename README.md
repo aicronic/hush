@@ -82,6 +82,7 @@ tightlip reveal NAME              prints the value, to an interactive terminal o
 tightlip run [-s NAME] -- cmd     run with secrets filled in and output scrubbed
 tightlip run --script -- '...'    same, for a shell script containing placeholders
 tightlip deliver NAME --to ...    put a secret somewhere (see below)
+tightlip config [setting on|off]  show or change settings (see below)
 tightlip sweep [paths]            overwrite stored values found in agent transcripts
 tightlip redact / tightlip scrub      stdin filters
 ```
@@ -115,7 +116,7 @@ Not protected:
 - **A model that uses a secret can leak it.** An agent allowed to run
   `tightlip run` can send the value to any host its shell can reach. tightlip does not
   restrict where a secret is used. Review commands that use secrets; in Claude
-  Code they ask for approval by default (`TIGHTLIP_PERMISSION=allow` turns that off).
+  Code they ask for approval by default (`tightlip config confirm off` turns that off).
 - **Output scrubbing is best effort.** It matches the value and common
   encodings. A command that transforms the value another way (splitting it,
   encrypting it, embedding it mid-string before base64) defeats it.
@@ -127,6 +128,21 @@ Not protected:
   only caught when they arrive as a paste.
 - **Hooks that fail open.** Codex and Gemini let an action through if a hook
   errors. Codex ignores hooks until you approve them with `/hooks`.
+
+## Settings
+
+The first `tightlip install` asks three questions. `tightlip config` asks them
+again, `tightlip config --list` prints the answers, and
+`tightlip config <setting> on|off` changes one.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `guess` | on | Treats any long random-looking string as a secret, even with no label. Catches unusual keys, but also hides harmless IDs such as one inside a link, which the agent then cannot open. Off: only known key formats and labelled values (`password = ...`) are caught. |
+| `confirm` | on | Claude Code asks before running a command that uses a secret. |
+| `capture-output` | on | A key in a known format that appears in a file or command output the agent reads is stored and hidden. Off: only secrets you gave tightlip are hidden. |
+
+`TIGHTLIP_GUESS`, `TIGHTLIP_PERMISSION` (`ask` or `allow`) and
+`TIGHTLIP_CAPTURE_OUTPUT` override a setting for one run.
 
 ## Storage
 

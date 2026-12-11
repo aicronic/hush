@@ -1,7 +1,6 @@
 //! Run an agent inside a pseudo-terminal and replace secrets in pasted text
 //! with placeholders before the agent receives them.
 
-use crate::detect::Mode;
 use crate::vault::{self, Vault};
 use anyhow::{anyhow, Context, Result};
 use portable_pty::{native_pty_system, CommandBuilder, PtySize};
@@ -86,12 +85,12 @@ impl<F: FnMut(&str) -> Option<String>> PasteFilter<F> {
 /// Redact against the real vault. If the vault cannot be used the secret is
 /// still removed, so a storage failure never lets a value through.
 fn vault_redact(text: &str) -> Option<String> {
-    let attempt = Vault::open().and_then(|mut v| vault::redact_text(&mut v, text, Mode::Paste));
+    let attempt = Vault::open().and_then(|mut v| vault::redact_text(&mut v, text, crate::config::paste_mode()));
     match attempt {
         Ok((_, names)) if names.is_empty() => None,
         Ok((out, _)) => Some(out),
         Err(_) => {
-            let findings = crate::detect::find(text, Mode::Paste);
+            let findings = crate::detect::find(text, crate::config::paste_mode());
             if findings.is_empty() {
                 return None;
             }

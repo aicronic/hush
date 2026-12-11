@@ -107,7 +107,7 @@ pub fn on_prompt(vault: Result<Vault>, input: &Value) -> Decision {
         Err(e) => {
             // Without a vault only fresh detection is possible. Block if
             // that finds something; never let a secret through by default.
-            return if crate::detect::find(prompt, Mode::Paste).is_empty() {
+            return if crate::detect::find(prompt, crate::config::paste_mode()).is_empty() {
                 Decision::Pass
             } else {
                 Decision::BlockPrompt(format!(
@@ -116,15 +116,24 @@ pub fn on_prompt(vault: Result<Vault>, input: &Value) -> Decision {
             };
         }
     };
-    match vault::redact_text(&mut vault, prompt, Mode::Paste) {
+    match vault::redact_text(&mut vault, prompt, crate::config::paste_mode()) {
         Ok((_, names)) if names.is_empty() => Decision::Pass,
         Ok((redacted, names)) => {
             let list: Vec<String> = names.iter().map(|n| vault::placeholder(n)).collect();
+            let guessed = names
+                .iter()
+                .any(|n| vault.entries().get(n).is_some_and(|e| e.kind == "high-entropy"));
+            let guess_note = if guessed {
+                " This one was a guess, with no label or known format; `tightlip config guess off` stops guessing."
+            } else {
+                ""
+            };
             Decision::BlockPrompt(format!(
-                "tightlip stopped this message before the model saw it and stored the secret as {}.\n\nSend it again with the placeholder in place of the value:\n\n{}\n\nStart the agent with `tightlip <agent>` and pasted secrets are swapped automatically. Not a secret? Run `tightlip rm {}` and send the original again.",
+                "tightlip stopped this message before the model saw it and stored the secret as {}.\n\nSend it again with the placeholder in place of the value:\n\n{}\n\nStart the agent with `tightlip <agent>` and pasted secrets are swapped automatically. Not a secret? Run `tightlip rm {}` and send the original again.{}",
                 list.join(", "),
                 redacted,
-                names[0]
+                names[0],
+                guess_note
             ))
         }
         Err(e) => Decision::BlockPrompt(format!(
@@ -224,7 +233,9 @@ pub fn on_post_tool(vault: Result<Vault>, input: &Value) -> Decision {
     let Ok(secrets) = vault.all() else { return Decision::Pass };
     let mut response = response.clone();
     let mut changed = scrub_json(&Scrubber::new(&secrets), &mut response);
-    changed |= capture_json(&mut vault, &mut response);
+    if crate::config::load().capture_output {
+        changed |= capture_json(&mut vault, &mut response);
+    }
     if changed {
         Decision::ReplaceOutput(response)
     } else {
@@ -263,11 +274,8 @@ pub fn render(agent: Agent, decision: &Decision) -> Option<Value> {
 
         (Decision::RewriteTool(input), Agent::Claude) => {
             // "ask" shows the user the wrapped command before a secret is
-            // used. TIGHTLIP_PERMISSION=allow skips that prompt.
-            let decision = match std::env::var("TIGHTLIP_PERMISSION").as_deref() {
-                Ok("allow") => "allow",
-                _ => "ask",
-            };
+            // used. `tightlip config confirm off` skips that prompt.
+            let decision = if crate::config::load().confirm { "ask" } else { "allow" };
             json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
@@ -401,6 +409,34 @@ mod tests {
             on_prompt(Ok(v), &json!({"prompt": "call it with {{tightlip:STRIPE_SECRET_KEY}}"})),
             Decision::Pass
         );
+    }
+
+    #[test]
+    fn settings_switch_guessing_output_capture_and_confirmation() {
+        use crate::config::{Config, TEST};
+        let link = json!({"prompt": "read https://example.com/share/q7Rz2Lx9Vb4Nc8Md1Kf6Hj3Gs5Dp0AwE"});
+        let output = json!({"tool_response": format!("KEY={KEY}")});
+        let rewrite = Decision::RewriteTool(json!({"command": "x"}));
+
+        let (_d, v) = test_vault();
+        let Decision::BlockPrompt(msg) = on_prompt(Ok(v), &link) else { panic!() };
+        assert!(msg.contains("tightlip config guess off"), "{msg}");
+        let (_d, v) = test_vault();
+        assert!(matches!(on_post_tool(Ok(v), &output), Decision::ReplaceOutput(_)));
+        let ask = render(Agent::Claude, &rewrite).unwrap();
+        assert_eq!(ask["hookSpecificOutput"]["permissionDecision"], "ask");
+
+        TEST.with(|c| c.set(Config { guess: false, confirm: false, capture_output: false }));
+        let (_d, v) = test_vault();
+        assert_eq!(on_prompt(Ok(v), &link), Decision::Pass);
+        let (_d, v) = test_vault();
+        let labelled = json!({"prompt": format!("deploy with {KEY}")});
+        assert!(matches!(on_prompt(Ok(v), &labelled), Decision::BlockPrompt(_)));
+        let (_d, v) = test_vault();
+        assert_eq!(on_post_tool(Ok(v), &output), Decision::Pass);
+        let allow = render(Agent::Claude, &rewrite).unwrap();
+        assert_eq!(allow["hookSpecificOutput"]["permissionDecision"], "allow");
+        TEST.with(|c| c.set(Config::default()));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 [package]
 name = "tightlip"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 description = "Paste secrets into terminal coding agents without the model ever seeing them"
 license = "MIT"
